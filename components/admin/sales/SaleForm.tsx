@@ -145,7 +145,7 @@ export default function SaleForm({ products }: SaleFormProps) {
             products.map(product => (
               <article
                 key={product.id}
-                className="relative rounded-2xl bg-white p-4 shadow"
+                className="flex flex-col gap-2 justify-between relative rounded-2xl bg-white p-4 shadow"
               >
                 <figure className="relative aspect-square w-full overflow-hidden rounded-2xl bg-essenza-primary/10">
                   <Image
@@ -156,18 +156,20 @@ export default function SaleForm({ products }: SaleFormProps) {
                     sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 33vw"
                   />
                 </figure>
-                <h3 className="mt-4 font-medium text-lg">{product.name}</h3>
 
-                <p className="text-sm text-essenza-text/90">
-                  {product.category.name}
-                </p>
+                <div>
+                  <h3 className="font-medium text-lg">{product.name}</h3>
+                  <p className="text-sm text-essenza-text/90">
+                    {product.category.name}
+                  </p>
+                </div>
 
-                <p className="mt-2 inline-flex items-center gap-2 text-sm font-medium bg-essenza-primary/20 shadow rounded-2xl px-3 py-1">
+                <p className="w-fit inline-flex items-center gap-2 text-sm font-medium bg-essenza-primary/20 shadow rounded-2xl px-3 py-1">
                   <Package size={16} />
                   Stock: {product.stock}
                 </p>
 
-                <p className="mt-2 font-medium text-lg">{formatCurrency(product.price)}</p>
+                <p className="font-medium text-lg">{formatCurrency(product.price)}</p>
 
                 <button
                   type="button"
@@ -175,7 +177,7 @@ export default function SaleForm({ products }: SaleFormProps) {
                   title="agregar al resumen"
                   onClick={() => addProduct(product)}
                   disabled={isSubmitting}
-                  className="mt-2 w-full inline-flex justify-center items-center gap-2 bg-essenza-primary/90 disabled:cursor-not-allowed disabled:opacity-30
+                  className="w-full inline-flex justify-center items-center gap-2 bg-essenza-primary/90 disabled:cursor-not-allowed disabled:opacity-30
                  text-white rounded-xl px-6 py-2 transition-all hover:opacity-90 cursor-pointer active:scale-90"
                 >
                   Agregar
