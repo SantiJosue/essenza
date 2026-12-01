@@ -1,7 +1,7 @@
 "use client"
 
 import LogoutButton from "@/components/admin/LogoutButton";
-import { Box, ClipboardList, ClipboardPenLine, LayoutGrid, Leaf, Menu, XIcon } from "lucide-react";
+import { ClipboardList, ClipboardPenLine, LayoutGrid, Leaf, Menu, Tag, XIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -14,7 +14,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         { id: 1, href: "/admin", icon: <LayoutGrid />, name: "Panel principal" },
         { id: 2, href: "/admin/nueva-venta", icon: <ClipboardPenLine />, name: "Registrar venta" },
         { id: 3, href: "/admin/ventas", icon: <ClipboardList />, name: "Historial de ventas" },
-        { id: 4, href: "/catalogo", icon: <Box />, name: "Catálogo" },
+        { id: 4, href: "/catalogo", icon: <Tag />, name: "Catálogo" },
     ]
 
     const isLinkActive = (href: string) => {
