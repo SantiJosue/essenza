@@ -4,7 +4,6 @@ import ProductAdmin from "./ProductAdmin";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/src/lib/auth-options";
 import { redirect } from "next/navigation";
-import LogoutButton from "@/components/admin/LogoutButton";
 
 async function getProducts() {
     return await prisma.product.findMany({
@@ -38,8 +37,6 @@ export default async function AdminPage() {
                     <BackLink href="/">
                         Volver al inicio
                     </BackLink>
-
-                    <LogoutButton />
                 </div>
 
                 <h1 className="mt-12 font-display text-4xl">
