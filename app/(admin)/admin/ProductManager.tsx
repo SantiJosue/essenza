@@ -3,7 +3,7 @@
 import Notification from "@/components/common/Notification"
 import { Category } from "@/src/generated/prisma/client"
 import { Product } from "@/src/types/product"
-import { ClipboardList, ListCheckIcon, PlusIcon, ShoppingCart, X } from "lucide-react"
+import { PlusIcon, ShoppingCart, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
