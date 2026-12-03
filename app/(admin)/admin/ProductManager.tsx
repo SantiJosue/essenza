@@ -31,6 +31,8 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
         const description = formData.get('description')
         const price = formData.get('price')
         const stock = formData.get('stock')
+        const costPrice = formData.get('costPrice')
+        const naturaCode = formData.get('naturaCode')
         const categoryId = formData.get('categoryId')
         const isActive = formData.get("isActive") === "on"
         const isFeatured = formData.get("isFeatured") === "on"
@@ -96,6 +98,32 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
             return
         }
 
+        if(typeof costPrice !== "string" || costPrice.trim() === "") {
+            setMessage("Ingresá un costo válido.")
+            setMessageType("error")
+            setShowMessage(true)
+            setIsClosing(false)
+            return
+        }
+
+        const costPriceValue = Number(costPrice)
+
+        if(!Number.isSafeInteger(costPriceValue) || costPriceValue < 0) {
+            setMessage("El costo debe ser mayor a 0.")
+            setMessageType("error")
+            setShowMessage(true)
+            setIsClosing(false)
+            return 
+        }
+
+        if(typeof naturaCode !== "string" || naturaCode.trim() === "") {
+            setMessage("Ingresá un código válido.")
+            setMessageType("error")
+            setShowMessage(true)
+            setIsClosing(false)
+            return    
+        }
+
         if (typeof categoryId !== "string" || categoryId.trim() === "") {
             setMessage("Ingresá una categoria.")
             setMessageType("error")
@@ -130,16 +158,23 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
             return
         }
 
+        const nameValue = name.trim()
+        const descriptionValue = description.trim()
+        const naturaCodeValue = naturaCode.trim()
+        const imageValue = image.trim()
+
         if (selectedProduct) {
             const hasChanges =
-                name.trim() !== selectedProduct.name ||
-                description.trim() !== selectedProduct.description ||
+                nameValue !== selectedProduct.name ||
+                descriptionValue !== selectedProduct.description ||
                 priceValue !== selectedProduct.price ||
                 stockValue !== selectedProduct.stock ||
+                costPriceValue !== selectedProduct.costPrice ||
+                naturaCodeValue !== selectedProduct.naturaCode ||
                 categoryIdValue !== selectedProduct.categoryId ||
                 isActive !== selectedProduct.isActive ||
                 isFeatured !== selectedProduct.isFeatured ||
-                image !== selectedProduct.image;
+                imageValue !== selectedProduct.image;
 
             if (!hasChanges) {
                 setMessage("No realizaste ningún cambio en el producto.")
@@ -154,18 +189,20 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 description?: string;
                 price?: number;
                 stock?: number;
+                costPrice?: number;
+                naturaCode?: string;
                 isActive?: boolean;
                 isFeatured?: boolean;
                 image?: string;
                 categoryId?: number;
             } = {};
 
-            if(name.trim() !== selectedProduct.name.trim()) {
-                dataValue.name = name
+            if(nameValue !== selectedProduct.name.trim()) {
+                dataValue.name = nameValue
             }
 
-            if(description.trim() !== selectedProduct.description.trim()) {
-                dataValue.description = description
+            if(descriptionValue !== selectedProduct.description.trim()) {
+                dataValue.description = descriptionValue
             }
 
             if(priceValue !== selectedProduct.price) {
@@ -176,6 +213,14 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.stock = stockValue
             }
 
+            if(costPriceValue !== selectedProduct.costPrice) {
+                dataValue.costPrice = costPriceValue
+            }
+
+            if(naturaCodeValue !== selectedProduct.naturaCode) {
+                dataValue.naturaCode = naturaCodeValue
+            }
+
             if(isActive !== selectedProduct.isActive) {
                 dataValue.isActive = isActive
             }
@@ -184,8 +229,8 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.isFeatured = isFeatured
             }
 
-            if(image !== selectedProduct.image) {
-                dataValue.image = image
+            if(imageValue !== selectedProduct.image) {
+                dataValue.image = imageValue
             }
 
             if(categoryIdValue !== selectedProduct.categoryId) {
@@ -230,6 +275,8 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                     description,
                     price: priceValue,
                     stock: stockValue,
+                    costPrice: costPriceValue,
+                    naturaCode: naturaCode,
                     categoryId: categoryIdValue,
                     isActive,
                     isFeatured,
@@ -357,7 +404,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                     name="name"
                                     type="text"
                                     placeholder="Ej. Crema hidratante"
-                                    defaultValue={selectedProduct ? selectedProduct.name : ''}
+                                    defaultValue={selectedProduct?.name ?? ''}
                                     required
                                     className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                 />
@@ -375,7 +422,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                     id="description"
                                     name="description"
                                     placeholder="Describí brevemente el producto..."
-                                    defaultValue={selectedProduct ? selectedProduct.description : ''}
+                                    defaultValue={selectedProduct?.description ?? ''}
                                     rows={3}
                                     required
                                     className="w-full resize-y rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
@@ -398,7 +445,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                         min="1"
                                         step="1"
                                         placeholder="15000"
-                                        defaultValue={selectedProduct ? selectedProduct.price : ""}
+                                        defaultValue={selectedProduct?.price ??  ""}
                                         required
                                         className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                     />
@@ -420,6 +467,50 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                         step="1"
                                         placeholder="0"
                                         defaultValue={selectedProduct?.stock ?? 1}
+                                        required
+                                        className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                                <div>
+                                    <label
+                                        htmlFor="price"
+                                        className="mb-2 block text-sm font-medium text-essenza-text"
+                                    >
+                                        Costo unitario (ARS)
+                                    </label>
+
+                                    <input
+                                        id="costPrice"
+                                        name="costPrice"
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        placeholder="0"
+                                        required
+                                        defaultValue={selectedProduct?.costPrice ??  ""}
+                                        className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="stock"
+                                        className="mb-2 block text-sm font-medium text-essenza-text"
+                                    >
+                                        Código de natura
+                                    </label>
+
+                                    <input
+                                        id="naturaCode"
+                                        name="naturaCode"
+                                        type="text"
+                                        min="0"
+                                        step="1"
+                                        placeholder="0"
+                                        defaultValue={selectedProduct?.naturaCode ?? ""}
                                         required
                                         className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                     />
@@ -503,7 +594,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                     name="image"
                                     type="text"
                                     placeholder="/products/crema-hidratante.webp"
-                                    defaultValue={selectedProduct ? selectedProduct.image : ""}
+                                    defaultValue={selectedProduct?.image ?? ""}
                                     required
                                     className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                 />

@@ -103,7 +103,7 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
     (validPage - 1) * itemsPerPage,
     validPage * itemsPerPage
   );
-  
+
   const handleNextPage = () => {
     setCurrentPage(validPage < totalPages ? validPage + 1 : validPage)
   }
@@ -215,6 +215,21 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
                   <p className="mt-2 text-sm text-essenza-text/70">
                     {product.description}
                   </p>
+
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className="text-sm text-essenza-text/70">
+                      Completado:
+                    </p>
+                    <p
+                      className={`rounded-full px-3 py-1 text-xs font-medium
+                        ${product.isComplete
+                          ? "bg-emerald-500/10 text-emerald-700"
+                          : "bg-red-500/10 text-red-600"
+                        }`}
+                    >
+                      {product.isComplete ? "Completado" : "Incompleto"}
+                    </p>
+                  </div>
 
                   <p className="mt-1 text-sm text-essenza-text/60">
                     Categoría: {product.category.name}
