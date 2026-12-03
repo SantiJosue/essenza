@@ -166,15 +166,15 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
         if (selectedProduct) {
             const hasChanges =
                 nameValue !== selectedProduct.name ||
-                descriptionValue !== selectedProduct.description ||
+                descriptionValue !== (selectedProduct.description ?? "") ||
                 priceValue !== selectedProduct.price ||
                 stockValue !== selectedProduct.stock ||
                 costPriceValue !== selectedProduct.costPrice ||
-                naturaCodeValue !== selectedProduct.naturaCode ||
+                naturaCodeValue !== (selectedProduct.naturaCode ?? "") ||
                 categoryIdValue !== selectedProduct.categoryId ||
                 isActive !== selectedProduct.isActive ||
                 isFeatured !== selectedProduct.isFeatured ||
-                imageValue !== selectedProduct.image;
+                imageValue !== (selectedProduct.image ?? "");
 
             if (!hasChanges) {
                 setMessage("No realizaste ningún cambio en el producto.")
@@ -201,8 +201,8 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.name = nameValue
             }
 
-            if(descriptionValue !== selectedProduct.description.trim()) {
-                dataValue.description = descriptionValue
+            if (descriptionValue !== (selectedProduct.description ?? "").trim()) {
+                dataValue.description = descriptionValue;
             }
 
             if(priceValue !== selectedProduct.price) {
@@ -217,7 +217,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.costPrice = costPriceValue
             }
 
-            if(naturaCodeValue !== selectedProduct.naturaCode) {
+            if(naturaCodeValue !== (selectedProduct.naturaCode ?? "")) {
                 dataValue.naturaCode = naturaCodeValue
             }
 
@@ -229,7 +229,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.isFeatured = isFeatured
             }
 
-            if(imageValue !== selectedProduct.image) {
+            if(imageValue !== (selectedProduct.image ?? "")) {
                 dataValue.image = imageValue
             }
 

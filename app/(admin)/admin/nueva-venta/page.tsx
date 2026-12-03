@@ -5,6 +5,13 @@ async function getProducts() {
     return prisma.product.findMany({
         where: {
             isActive: true,
+            isComplete: true,
+            price: {
+                not: null
+            },
+            categoryId: {
+                not: null
+            },
             stock: {
                 gt: 0
             },
