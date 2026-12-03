@@ -13,31 +13,31 @@ datasource db {
 }
 
 model Product {
-  id             Int      @id @default(autoincrement())
-  slug           String?   @unique
-  name           String   @unique
-  normalizedName String   @unique
+  id             Int     @id @default(autoincrement())
+  slug           String? @unique
+  name           String  @unique
+  normalizedName String  @unique
   description    String?
   price          Int?
   image          String?
-  stock          Int      @default(0)
-  isActive       Boolean  @default(false)
-  isFeatured     Boolean  @default(false)
+  stock          Int     @default(0)
+  isActive       Boolean @default(false)
+  isFeatured     Boolean @default(false)
   categoryId     Int?
 
   category Category? @relation(fields: [categoryId], references: [id])
-  
+
   saleItems SaleItem[]
 
-  naturaCode  String? @unique
+  naturaCode  String?           @unique
   costPrice   Int?
-  isComplete  Boolean @default(false)
+  isComplete  Boolean           @default(false)
   naturaItems NaturaOrderItem[]
 }
 
 model Category {
-  id    Int @id @default(autoincrement())
-  name  String @unique
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
   products Product[]
 }
 
@@ -45,31 +45,31 @@ enum NaturaOrderStatus {
   PENDING
   RECEIVED
   CANCELLED
-} 
+}
 
 model NaturaOrder {
-  id            Int @id @unique @default(autoincrement())
-  orderNumber   String   @unique
-  orderDate     DateTime @default(now())
-  invoiceNumber String? @unique
+  id            Int               @id @default(autoincrement())
+  orderNumber   String            @unique
+  orderDate     DateTime          @default(now())
+  invoiceNumber String?           @unique
   cycle         String
-  totalInvoiced Int @default(0)
+  totalInvoiced Int
   receiptStatus NaturaOrderStatus @default(PENDING)
-  items NaturaOrderItem[]
-  payments NaturaPayment[]
+  items         NaturaOrderItem[]
+  payments      NaturaPayment[]
 }
 
 model NaturaOrderItem {
-  id        Int @id @unique @default(autoincrement())
-  orderId   Int 
+  id        Int @id @default(autoincrement())
+  orderId   Int
   productId Int
 
-  product Product @relation(fields: [productId], references: [id])
-  order NaturaOrder @relation(fields: [orderId], references: [id])
+  product Product     @relation(fields: [productId], references: [id])
+  order   NaturaOrder @relation(fields: [orderId], references: [id])
 
-  quantity  Int @default(1)
-  unitCost  Int
-  isGift    Boolean @default(false)
+  quantity Int     @default(1)
+  unitCost Int
+  isGift   Boolean @default(false)
 
   @@unique([orderId, productId])
 }
@@ -83,38 +83,38 @@ enum Method {
 }
 
 model NaturaPayment {
-  id      Int @id @unique @default(autoincrement())
-  orderId Int
-  order NaturaOrder @relation(fields: [orderId], references: [id])
-  amount  Int
-  paymentDate DateTime
-  method Method @default(TRANSFER)
-  installments Int @default(1)
+  id           Int         @id @default(autoincrement())
+  orderId      Int
+  order        NaturaOrder @relation(fields: [orderId], references: [id])
+  amount       Int
+  paymentDate  DateTime
+  method       Method      @default(TRANSFER)
+  installments Int         @default(1)
 }
 
 model User {
-  id        Int @id @default(autoincrement())
-  name      String
-  email     String @unique
-  password  String
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
 }
 
 model Sale {
-  id        Int        @id @default(autoincrement())
-  createdAt DateTime   @default(now())
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
   total     Int
 
-  items     SaleItem[]
+  items SaleItem[]
 }
 
 model SaleItem {
-  id        Int     @id @default(autoincrement())
+  id        Int  @id @default(autoincrement())
   saleId    Int
   productId Int
   quantity  Int
   unitPrice Int
-  unitCost Int?
+  unitCost  Int?
 
-  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 }
