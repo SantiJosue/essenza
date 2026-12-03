@@ -129,6 +129,48 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      body.costPrice === undefined ||
+      body.costPrice === null ||
+      body.costPrice === ""
+    ) {
+      return NextResponse.json(
+        { error: "El costo de adquisición es obligatorio." },
+        { status: 400 },
+      );
+    }
+
+    const costPrice = Number(body.costPrice);
+
+    if (!Number.isSafeInteger(costPrice) || costPrice < 0) {
+      return NextResponse.json(
+        { error: "El costo debe ser un número entero mayor o igual a 0." },
+        { status: 400 },
+      );
+    }
+
+    if (typeof body.naturaCode !== "string" || body.naturaCode.trim() === "") {
+      return NextResponse.json(
+        { error: "El código de Natura es obligatorio." },
+        { status: 400 },
+      );
+    }
+
+    const naturaCode = body.naturaCode.trim();
+
+    const duplicatedCode = await prisma.product.findUnique({
+      where: {
+        naturaCode,
+      }
+    })
+
+    if (duplicatedCode) {
+      return NextResponse.json(
+        { error: "Ya existe un producto con ese código de Natura." },
+        { status: 409 },
+      );
+    }
+
     if (body.stock === undefined || body.stock === null || body.stock === "") {
       return NextResponse.json(
         { error: "El stock es obligatorio." },
@@ -158,7 +200,7 @@ export async function POST(request: Request) {
     const isActive = body.isActive;
     const isFeatured = body.isFeatured;
 
-    const image = body.image;
+    const image = body.image.trim();
 
     if (typeof image !== "string" || image.trim() === "") {
       return NextResponse.json(
@@ -197,15 +239,18 @@ export async function POST(request: Request) {
         description,
         price,
         stock,
+        costPrice,
+        naturaCode,
         isActive,
         isFeatured,
         image,
         categoryId,
+        isComplete: true,
       },
     });
 
-    revalidatePath('/catalogo')
-    revalidatePath(`/catalogo/${product.slug}`)
+    revalidatePath("/catalogo");
+    revalidatePath(`/catalogo/${product.slug}`);
 
     return NextResponse.json(
       {

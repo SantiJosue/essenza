@@ -84,6 +84,11 @@ export async function POST(request: Request) {
         id: {
           in: itemsIds,
         },
+        isActive: true,
+        isComplete: true,
+        price: {
+          not: null
+        }
       },
     });
 
@@ -92,7 +97,7 @@ export async function POST(request: Request) {
       existingProduct.length !== itemsIds.length
     ) {
       return NextResponse.json(
-        { error: "No se encontraron productos" },
+        { error: "No se encontrarón productos" },
         { status: 404 },
       );
     }
@@ -132,6 +137,10 @@ export async function POST(request: Request) {
         throw new Error("No se encontró un producto de la venta")
       }
 
+      if(product.price === null) {
+        throw new Error("El precio del producto no es válido")
+      }
+
       return acc + product.price * currentProduct.quantity;
     }, 0);
 
@@ -144,9 +153,19 @@ export async function POST(request: Request) {
         throw new Error("No se encontró un producto de la venta")
       }
 
+      if(currentProduct.price === null) {
+        throw new Error("El precio del producto no es válido");
+      }
+
       return {
-        ...item,
+        quantity: item.quantity,
         unitPrice: currentProduct.price,
+        unitCost: currentProduct.costPrice,
+        product: {
+          connect: {
+            id: currentProduct.id
+          }
+        }
       };
     });
 
@@ -163,7 +182,7 @@ export async function POST(request: Request) {
       for (const item of saleItems) {
         const reduceStock = await tx.product.updateMany({
           where: {
-            id: item.productId,
+            id: item.product.connect.id,
             stock: {
               gte: item.quantity,
             },
@@ -183,7 +202,7 @@ export async function POST(request: Request) {
 
       return currentSale;
     });
-    revalidatePath("/ventas")
+    revalidatePath("/admin/ventas")
 
     return NextResponse.json(
       {
