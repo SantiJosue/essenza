@@ -4,6 +4,7 @@ import { Prisma } from "@/src/generated/prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import { formatCurrency } from "@/src/utils/formatCurrency";
 import ProfitChart from "@/components/admin/dashboard/ProfitChart";
+import BackLink from "@/components/common/BackLink";
 
 async function getOrders() {
     return await prisma.naturaOrder.findMany({
@@ -68,9 +69,14 @@ export default async function PedidosNaturaPage() {
         : 0
 
     return (
-        <section className="px-6 py-24">
+        <section className="px-6 py-24 max-w-7xl mx-auto">
+            <BackLink
+                href="/admin"
+            >
+                Volver a administración
+            </BackLink>
 
-            <h2 className="font-medium text-4xl">Pedidos Natura</h2>
+            <h2 className="mt-8 font-medium text-4xl">Pedidos Natura</h2>
 
             <article
                 className="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
