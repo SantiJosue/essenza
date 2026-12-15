@@ -1,7 +1,9 @@
 import Card from "@/components/admin/pedidos-natura/Card";
+import PaymentsChart from "@/components/admin/dashboard/PaymentsChart";
 import { Prisma } from "@/src/generated/prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import { formatCurrency } from "@/src/utils/formatCurrency";
+import ProfitChart from "@/components/admin/dashboard/ProfitChart";
 
 async function getOrders() {
     return await prisma.naturaOrder.findMany({
@@ -17,10 +19,19 @@ export type Order = Prisma.NaturaOrderGetPayload<{
     }
 }>
 
-export default async function PedidosNaturaPage() {
-    const orders = await getOrders()
+async function getSales() {
+    return await prisma.sale.findMany({
+        include: {
+            items: true
+        }
+    })
+}
 
-    const totalInvoiced = orders.reduce((acc, order) => {
+export default async function PedidosNaturaPage() {
+    const [orders, sales] = await Promise.all([getOrders(), getSales()])
+
+    // Total facturado por pedidos de Natura (compras)
+    const totalNaturaInvoiced = orders.reduce((acc, order) => {
         return acc + order.totalInvoiced
     }, 0)
 
@@ -32,18 +43,35 @@ export default async function PedidosNaturaPage() {
     const pendingOrders = orders.reduce((acc, order) => {
         const pending = order.receiptStatus === "PENDING"
 
-        if(pending) acc++
+        if (pending) acc++
 
         return acc
     }, 0)
 
-    const outstandingBalance = totalInvoiced - totalPaid
+    const outstandingBalance = totalNaturaInvoiced - totalPaid
+
+    // Total facturado por ventas a clientes
+    const totalSalesInvoiced = sales.reduce((acc, sale) => {
+        return acc + sale.total
+    }, 0)
+
+    const totalCost = sales.reduce((acc, sale) => {
+        return acc + sale.items.reduce((itemAcc, item) => {
+            return itemAcc + (item.unitCost ?? 0) * item.quantity
+        }, 0)
+    }, 0)
+
+    const grossProfit = totalSalesInvoiced - totalCost
+
+    const profitPercentage = totalSalesInvoiced > 0
+        ? (grossProfit / totalSalesInvoiced) * 100
+        : 0
 
     return (
         <section className="px-6 py-24">
-        
+
             <h2 className="font-medium text-4xl">Pedidos Natura</h2>
-            
+
             <article
                 className="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
             >
@@ -57,7 +85,7 @@ export default async function PedidosNaturaPage() {
                     <h2
                         className="text-2xl"
                     >
-                        {formatCurrency(totalInvoiced)}
+                        {formatCurrency(totalNaturaInvoiced)}
                     </h2>
                 </Card>
 
@@ -73,7 +101,7 @@ export default async function PedidosNaturaPage() {
                         {formatCurrency(totalPaid)}
                     </h2>
                 </Card>
-                
+
                 <Card>
                     <p
                         className="text-essenza-text/80"
@@ -99,9 +127,22 @@ export default async function PedidosNaturaPage() {
                         {pendingOrders}
                     </h2>
                 </Card>
-
             </article>
-        
+
+            <div className="mt-8 grid md:grid-cols-2 gap-4">
+                <PaymentsChart
+                    totalPaid={totalPaid}
+                    outstandingBalance={outstandingBalance}
+                />
+
+                <ProfitChart
+                    totalSalesInvoiced={totalSalesInvoiced}
+                    totalCost={totalCost}
+                    grossProfit={grossProfit}
+                    profitPercentage={profitPercentage}
+                />
+            </div>
+
         </section>
-  )
+    )
 }

@@ -89,9 +89,9 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
   })
 
   const sortedProducts = sortOrder === "asc"
-    ? [...filteredProducts].sort((a, b) => a.price - b.price)
+    ? [...filteredProducts].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
     : sortOrder === "desc"
-      ? [...filteredProducts].sort((a, b) => b.price - a.price)
+      ? [...filteredProducts].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
       : filteredProducts
 
   const itemsPerPage = 5;
@@ -208,7 +208,7 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
                     </h2>
 
                     <p className="shrink-0 font-semibold text-essenza-text">
-                      {formatCurrency(product.price)}
+                      {formatCurrency(product.price ?? 0)}
                     </p>
                   </div>
 
@@ -232,7 +232,7 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
                   </div>
 
                   <p className="mt-1 text-sm text-essenza-text/60">
-                    Categoría: {product.category.name}
+                    Categoría: {product.category?.name}
                   </p>
                 </div>
 
