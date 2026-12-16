@@ -5,6 +5,9 @@ import { prisma } from "@/src/lib/prisma";
 import { formatCurrency } from "@/src/utils/formatCurrency";
 import ProfitChart from "@/components/admin/dashboard/ProfitChart";
 import BackLink from "@/components/common/BackLink";
+import RecentSales from "@/components/admin/dashboard/RecentSales";
+import RecentOrders from "@/components/admin/dashboard/RecentOrders";
+import { TimerIcon } from "lucide-react";
 
 async function getOrders() {
     return await prisma.naturaOrder.findMany({
@@ -28,8 +31,33 @@ async function getSales() {
     })
 }
 
+async function getRecentSales() {
+    return await prisma.sale.findMany({
+        orderBy: {
+            createdAt: "desc"
+        },
+        take: 5,
+        include: {
+            items: true
+        }
+    })
+}
+
+async function getRecentOrders() {
+    return await prisma.naturaOrder.findMany({
+        orderBy: {
+            orderDate: "desc"
+        },
+        take: 5,
+        include: {
+            items: true,
+            payments: true
+        }
+    })
+}
+
 export default async function PedidosNaturaPage() {
-    const [orders, sales] = await Promise.all([getOrders(), getSales()])
+    const [orders, sales, recentSales, recentOrders] = await Promise.all([getOrders(), getSales(), getRecentSales(), getRecentOrders()])
 
     // Total facturado por pedidos de Natura (compras)
     const totalNaturaInvoiced = orders.reduce((acc, order) => {
@@ -148,6 +176,19 @@ export default async function PedidosNaturaPage() {
                     profitPercentage={profitPercentage}
                 />
             </div>
+
+            <section className="mt-12">
+                <div className="flex gap-2 items-center">
+                    <h2 className="text-2xl font-medium">Actividad reciente</h2>
+                    <TimerIcon size={20} />
+                </div>
+
+                <div className="mt-6 grid md:grid-cols-2 gap-6">
+                    <RecentSales recentSales={recentSales} />
+                    <RecentOrders recentOrders={recentOrders} />
+                </div>
+
+            </section>
 
         </section>
     )
