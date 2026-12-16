@@ -6,9 +6,9 @@ type RecentOrdersProps = {
 }
 
 const translateStatus = [
-    { name: "PENDING", value: "Pendiente", fill: "#e05c1f" },
-    { name: "RECEIVED", value: "Recibido", fill: "#566b4f" },
-    { name: "CANCELLED", value: "Cancelado", fill: "#c53232" }
+    { name: "PENDING", value: "Pendiente", bg: "bg-amber-500/20", txtColor: "text-amber-600" },
+    { name: "RECEIVED", value: "Recibido", bg: "bg-emerald-500/20", txtColor: "text-emerald-700" },
+    { name: "CANCELLED", value: "Cancelado", bg: "bg-red-500/20", txtColor: "text-red-600" }
 ]
 
 export default function RecentOrders({ recentOrders }: RecentOrdersProps) {
@@ -30,8 +30,12 @@ export default function RecentOrders({ recentOrders }: RecentOrdersProps) {
                             <div className='flex justify-between'>
                                 <h3 className="font-medium">Pedido #{order.orderNumber}</h3>
                                 <p
-                                    className="text-essenza-text font-medium w-fit py-1 px-2 rounded-2xl"
-                                    style={{ backgroundColor: status?.fill }}
+                                    className={`
+                                        font-medium w-fit py-1 px-2 rounded-2xl
+                                        ${status?.bg}
+                                        ${status?.txtColor}
+                                    `}
+                                    // style={{ backgroundColor: status?.fill }}
                                 >
                                     {status?.value}
                                 </p>
