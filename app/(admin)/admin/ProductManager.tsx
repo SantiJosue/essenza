@@ -14,6 +14,19 @@ type ProductManagerProps = {
     categories: Category[]
 }
 
+type UploadedImage = {
+    secure_url: string
+    public_id: string
+}
+
+type CloudinarySignature = {
+    signature: string
+    timestamp: number
+    folder: string
+    apiKey: string
+    cloudName: string
+}
+
 export default function ProductManager({ selectedProduct, setSelectedProduct, categories }: ProductManagerProps) {
     const router = useRouter()
     const [isFormOpen, setIsFormOpen] = useState(false)
@@ -21,6 +34,55 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
     const [message, setMessage] = useState('')
     const [messageType, setMessageType] = useState<"success" | "error">("success")
     const [isClosing, setIsClosing] = useState(false)
+    const [selectedFile, setSelectedFile] = useState<File | null>(null)
+    const [imageUrl, setImageUrl] = useState(selectedProduct?.image ?? "")
+    const [imagePublicId, setImagePublicId] = useState(selectedProduct?.imagePublicId ?? "")
+
+    const uploadImage = async (file: File): Promise<UploadedImage> => {
+
+        // 1. Solicitamos la firma a nuestro servidor
+        const signatureResponse = await fetch("/api/cloudinary/signature", {
+            method: "POST"
+        })
+
+        const signatureData: CloudinarySignature = await signatureResponse.json()
+
+        if (!signatureResponse.ok) {
+            throw new Error("No se pudo generar la firma de Cloudinary")
+        }
+
+        // 2. Preparamos los datos que enviaremos a Cloudinary
+        const cloudinaryFormData = new FormData()
+
+        cloudinaryFormData.append("file", file)
+        cloudinaryFormData.append("api_key", signatureData.apiKey)
+        cloudinaryFormData.append("timestamp", String(signatureData.timestamp))
+        cloudinaryFormData.append("signature", signatureData.signature)
+        cloudinaryFormData.append("folder", signatureData.folder)
+
+        // 3. Subimos la imagen directamente a Cloudinary
+        const uploadResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${signatureData.cloudName}/image/upload`,
+            {
+                method: "POST",
+                body: cloudinaryFormData
+            }
+        )
+
+        const uploadedData = await uploadResponse.json()
+
+        if (!uploadResponse.ok) {
+            throw new Error(
+                uploadedData.error?.message ?? "Error al subir la imagen"
+            )
+        }
+
+        // 4. Devolvemos los datos que necesitamos
+        return {
+            secure_url: uploadedData.secure_url,
+            public_id: uploadedData.public_id
+        }
+    }
 
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault()
@@ -36,7 +98,6 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
         const categoryId = formData.get('categoryId')
         const isActive = formData.get("isActive") === "on"
         const isFeatured = formData.get("isFeatured") === "on"
-        const image = formData.get('image')
 
         if (typeof name !== 'string' || name.trim() === '') {
             setMessage("Ingresá un nombre válido.")
@@ -98,7 +159,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
             return
         }
 
-        if(typeof costPrice !== "string" || costPrice.trim() === "") {
+        if (typeof costPrice !== "string" || costPrice.trim() === "") {
             setMessage("Ingresá un costo válido.")
             setMessageType("error")
             setShowMessage(true)
@@ -108,20 +169,20 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
 
         const costPriceValue = Number(costPrice)
 
-        if(!Number.isSafeInteger(costPriceValue) || costPriceValue < 0) {
+        if (!Number.isSafeInteger(costPriceValue) || costPriceValue < 0) {
             setMessage("El costo debe ser mayor a 0.")
             setMessageType("error")
             setShowMessage(true)
             setIsClosing(false)
-            return 
+            return
         }
 
-        if(typeof naturaCode !== "string" || naturaCode.trim() === "") {
+        if (typeof naturaCode !== "string" || naturaCode.trim() === "") {
             setMessage("Ingresá un código válido.")
             setMessageType("error")
             setShowMessage(true)
             setIsClosing(false)
-            return    
+            return
         }
 
         if (typeof categoryId !== "string" || categoryId.trim() === "") {
@@ -142,26 +203,9 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
             return
         }
 
-        if (typeof image !== "string" || image.trim() === "") {
-            setMessage("Ingresá una imagen.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        if (!image.startsWith("/products/") || !image.endsWith(".webp")) {
-            setMessage("Ingresá una imagen válida.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
         const nameValue = name.trim()
         const descriptionValue = description.trim()
         const naturaCodeValue = naturaCode.trim()
-        const imageValue = image.trim()
 
         if (selectedProduct) {
             const hasChanges =
@@ -174,10 +218,18 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 categoryIdValue !== selectedProduct.categoryId ||
                 isActive !== selectedProduct.isActive ||
                 isFeatured !== selectedProduct.isFeatured ||
-                imageValue !== (selectedProduct.image ?? "");
+                Boolean(selectedFile)
 
             if (!hasChanges) {
                 setMessage("No realizaste ningún cambio en el producto.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
+            }
+
+            if (!selectedFile && !selectedProduct?.image) {
+                setMessage("Seleccioná una imagen.")
                 setMessageType("error")
                 setShowMessage(true)
                 setIsClosing(false)
@@ -194,10 +246,11 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 isActive?: boolean;
                 isFeatured?: boolean;
                 image?: string;
+                imagePublicId?: string;
                 categoryId?: number;
             } = {};
 
-            if(nameValue !== selectedProduct.name.trim()) {
+            if (nameValue !== selectedProduct.name.trim()) {
                 dataValue.name = nameValue
             }
 
@@ -205,36 +258,69 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 dataValue.description = descriptionValue;
             }
 
-            if(priceValue !== selectedProduct.price) {
+            if (priceValue !== selectedProduct.price) {
                 dataValue.price = priceValue
             }
 
-            if(stockValue !== selectedProduct.stock) {
+            if (stockValue !== selectedProduct.stock) {
                 dataValue.stock = stockValue
             }
 
-            if(costPriceValue !== selectedProduct.costPrice) {
+            if (costPriceValue !== selectedProduct.costPrice) {
                 dataValue.costPrice = costPriceValue
             }
 
-            if(naturaCodeValue !== (selectedProduct.naturaCode ?? "")) {
+            if (naturaCodeValue !== (selectedProduct.naturaCode ?? "")) {
                 dataValue.naturaCode = naturaCodeValue
             }
 
-            if(isActive !== selectedProduct.isActive) {
+            if (isActive !== selectedProduct.isActive) {
                 dataValue.isActive = isActive
             }
 
-            if(isFeatured !== selectedProduct.isFeatured) {
+            if (isFeatured !== selectedProduct.isFeatured) {
                 dataValue.isFeatured = isFeatured
             }
 
-            if(imageValue !== (selectedProduct.image ?? "")) {
-                dataValue.image = imageValue
+            if (categoryIdValue !== selectedProduct.categoryId) {
+                dataValue.categoryId = categoryIdValue
             }
 
-            if(categoryIdValue !== selectedProduct.categoryId) {
-                dataValue.categoryId = categoryIdValue
+            if (selectedFile) {
+                const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
+
+                if (!allowedTypes.includes(selectedFile.type)) {
+                    setMessage("El formato de imagen no es válido.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+
+                if (selectedFile.size > 5 * 1024 * 1024) {
+                    setMessage("La imagen no puede superar los 5 MB.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+            }
+
+            if (selectedFile) {
+                try {
+                    const uploadedImage = await uploadImage(selectedFile);
+
+                    dataValue.image = uploadedImage.secure_url;
+                    dataValue.imagePublicId = uploadedImage.public_id;
+                } catch (error) {
+                    console.error(error);
+
+                    setMessage("No se pudo subir la imagen.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
             }
 
             const response = await fetch(`/api/products/${selectedProduct.id}`, {
@@ -265,22 +351,65 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
 
         } else {
 
+            if (!selectedFile) {
+                setMessage("Seleccioná una imagen.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
+            }
+
+            if (selectedFile) {
+                const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
+
+                if (!allowedTypes.includes(selectedFile.type)) {
+                    setMessage("El formato de imagen no es válido.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+
+                if (selectedFile.size > 5 * 1024 * 1024) {
+                    setMessage("La imagen no puede superar los 5 MB.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+            }
+
+            let uploadedImage: UploadedImage;
+
+            try {
+                uploadedImage = await uploadImage(selectedFile);
+            } catch (error) {
+                console.error(error);
+
+                setMessage("No se pudo subir la imagen.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
+            }
+
             const response = await fetch("/api/products", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    name,
-                    description,
+                    name: nameValue,
+                    description: descriptionValue,
                     price: priceValue,
                     stock: stockValue,
                     costPrice: costPriceValue,
-                    naturaCode: naturaCode,
+                    naturaCode: naturaCodeValue,
                     categoryId: categoryIdValue,
                     isActive,
                     isFeatured,
-                    image,
+                    image: uploadedImage.secure_url,
+                    imagePublicId: uploadedImage.public_id
                 }),
             });
 
@@ -336,7 +465,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                         setSelectedProduct(null)
                     }}
                     className="inline-flex gap-2 items-center justify-center rounded-xl bg-essenza-primary px-5 py-3 font-medium text-white cursor-pointer transition-opacity hover:opacity-90"
-                    >
+                >
                     Agregar producto
                     <PlusIcon size={16} />
                 </button>
@@ -445,7 +574,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                         min="1"
                                         step="1"
                                         placeholder="15000"
-                                        defaultValue={selectedProduct?.price ??  ""}
+                                        defaultValue={selectedProduct?.price ?? ""}
                                         required
                                         className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                     />
@@ -490,7 +619,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                         step="1"
                                         placeholder="0"
                                         required
-                                        defaultValue={selectedProduct?.costPrice ??  ""}
+                                        defaultValue={selectedProduct?.costPrice ?? ""}
                                         className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
                                     />
                                 </div>
@@ -586,24 +715,26 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                     htmlFor="image"
                                     className="mb-2 block text-sm font-medium text-essenza-text"
                                 >
-                                    Ruta de la imagen
+                                    Imagen del producto
                                 </label>
 
                                 <input
                                     id="image"
                                     name="image"
-                                    type="text"
-                                    placeholder="/products/crema-hidratante.webp"
-                                    defaultValue={selectedProduct?.image ?? ""}
-                                    required
-                                    className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm outline-none transition focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0] ?? null
+                                        setSelectedFile(file)
+                                    }}
+                                    className="w-full rounded-xl border border-essenza-primary/20 bg-essenza-surface px-4 py-3 text-sm cursor-pointer"
                                 />
 
                                 <p className="mt-2 text-xs text-essenza-text/60">
-                                    Ingresá la ruta de una imagen ubicada en
-                                    la carpeta public.
+                                    Seleccioná una imagen JPG, PNG o WEBP.
                                 </p>
                             </div>
+
                         </div>
 
                         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end *:hover:cursor-pointer">

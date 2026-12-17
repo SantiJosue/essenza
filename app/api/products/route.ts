@@ -162,7 +162,7 @@ export async function POST(request: Request) {
       where: {
         naturaCode,
       }
-    })
+    });
 
     if (duplicatedCode) {
       return NextResponse.json(
@@ -200,18 +200,33 @@ export async function POST(request: Request) {
     const isActive = body.isActive;
     const isFeatured = body.isFeatured;
 
-    const image = body.image.trim();
-
-    if (typeof image !== "string" || image.trim() === "") {
+    if (
+      typeof body.image !== "string" ||
+      body.image.trim() === "" ||
+      typeof body.imagePublicId !== "string" ||
+      body.imagePublicId.trim() === ""
+    ) {
       return NextResponse.json(
-        { error: "El campo imagen no puede estar vacío." },
+        { error: "La imagen y su identificador son obligatorios." },
         { status: 400 },
       );
     }
 
-    if (!image.startsWith("/products/") || !image.endsWith(".webp")) {
+    const image = body.image.trim();
+    const imagePublicId = body.imagePublicId.trim();
+
+    if (
+      !image.startsWith("https://res.cloudinary.com/vnnoamwe/image/upload/")
+    ) {
       return NextResponse.json(
-        { error: "El formato de la imagen no es válido." },
+        { error: "La URL de la imagen no es válida." },
+        { status: 400 },
+      );
+    }
+
+    if (!/^essenza\/products\/[a-zA-Z0-9_-]+$/.test(imagePublicId)) {
+      return NextResponse.json(
+        { error: "El identificador de la imagen no es válido." },
         { status: 400 },
       );
     }
@@ -244,6 +259,7 @@ export async function POST(request: Request) {
         isActive,
         isFeatured,
         image,
+        imagePublicId,
         categoryId,
         isComplete: true,
       },

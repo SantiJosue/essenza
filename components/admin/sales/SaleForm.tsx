@@ -150,7 +150,7 @@ export default function SaleForm({ products }: SaleFormProps) {
                 <figure className="relative aspect-square w-full overflow-hidden rounded-2xl bg-essenza-primary/10">
                   <Image
                     alt={product.name}
-                    src={product.image}
+                    src={product.image ?? ""}
                     fill
                     className="object-cover"
                     sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 33vw"
@@ -160,7 +160,7 @@ export default function SaleForm({ products }: SaleFormProps) {
                 <div>
                   <h3 className="font-medium text-lg">{product.name}</h3>
                   <p className="text-sm text-essenza-text/90">
-                    {product.category.name}
+                    {product.category?.name}
                   </p>
                 </div>
 
@@ -169,7 +169,7 @@ export default function SaleForm({ products }: SaleFormProps) {
                   Stock: {product.stock}
                 </p>
 
-                <p className="font-medium text-lg">{formatCurrency(product.price)}</p>
+                <p className="font-medium text-lg">{formatCurrency(product.price ?? 0)}</p>
 
                 <button
                   type="button"
@@ -227,7 +227,7 @@ export default function SaleForm({ products }: SaleFormProps) {
                           <Trash size={20} className="text-essenza-primary hover:text-red-500" />
                         </button>
                       </div>
-                      <p className="text-sm text-essenza-text/90">{product.product.category.name}</p>
+                      <p className="text-sm text-essenza-text/90">{product.product.category?.name}</p>
                     </div>
                     <div className="mt-2 font-medium flex flex-wrap justify-between">
                       <p className="flex items-center gap-2">
@@ -253,11 +253,11 @@ export default function SaleForm({ products }: SaleFormProps) {
                           <MinusCircle size={24} className="transition-transform hover:scale-105 active:scale-90 text-red-400" />
                         </button>
                       </p>
-                      <p className="text-sm font-medium">Precio unitario: {formatCurrency(product.product.price)}</p>
+                      <p className="text-sm font-medium">Precio unitario: {formatCurrency(product.product.price ?? 0)}</p>
                     </div>
                     <div className="mt-2 pt-4 flex flex-wrap justify-between items-center border-t border-gray-200 font-medium">
                       <p>Subtotal:</p>
-                      <p>{formatCurrency(product.product.price * product.quantity)}</p>
+                      <p>{formatCurrency((product.product.price ?? 0) * product.quantity)}</p>
                     </div>
                   </article>
                 ))}

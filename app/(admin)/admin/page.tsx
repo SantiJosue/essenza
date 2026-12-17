@@ -17,7 +17,6 @@ async function getCategories() {
     return prisma.category.findMany()
 }
 
-
 export default async function AdminPage() {
     const session = await getServerSession(authOptions)
 

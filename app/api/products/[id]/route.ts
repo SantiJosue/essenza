@@ -1,4 +1,5 @@
 import { authOptions } from "@/src/lib/auth-options";
+import { cloudinary } from "@/src/lib/cloudinary";
 import { prisma } from "@/src/lib/prisma";
 import { normalizeText } from "@/src/utils/normalizeText";
 import { getServerSession } from "next-auth";
@@ -133,6 +134,7 @@ export async function PATCH(
       isComplete?: boolean;
       image?: string;
       categoryId?: number;
+      imagePublicId?: string;
     } = {};
 
     if (body.name !== undefined) {
@@ -227,20 +229,20 @@ export async function PATCH(
       }
 
       data.naturaCode = body.naturaCode.trim();
-    }
 
-    const duplicatedCode = await prisma.product.findFirst({
-      where: {
-        naturaCode: body.naturaCode.trim(),
-        id: { not: productId }
+      const duplicatedCode = await prisma.product.findFirst({
+        where: {
+          naturaCode: body.naturaCode.trim(),
+          id: { not: productId },
+        },
+      });
+
+      if (duplicatedCode) {
+        return NextResponse.json(
+          { error: "Ya existe un producto con ese código de Natura." },
+          { status: 409 },
+        );
       }
-    })
-
-    if (duplicatedCode) {
-      return NextResponse.json(
-        { error: "Ya existe un producto con ese código de Natura." },
-        { status: 409 },
-      );
     }
 
     if (body.stock !== undefined) {
@@ -278,19 +280,38 @@ export async function PATCH(
       data.isFeatured = body.isFeatured;
     }
 
+    if (
+        (body.image !== undefined && body.imagePublicId === undefined) ||
+        (body.image === undefined && body.imagePublicId !== undefined)
+    ) {
+        return NextResponse.json(
+            { error: "La imagen y su identificador deben enviarse juntos." },
+            { status: 400 }
+        );
+    }
+
     if (body.image !== undefined) {
       if (
         typeof body.image !== "string" ||
-        !body.image.trim().startsWith("/products/") ||
-        !body.image.trim().endsWith(".webp")
+        !body.image.startsWith("https://res.cloudinary.com/")
       ) {
         return NextResponse.json(
-          { error: "El formato de la imagen no es válido." },
+          { error: "La URL de la imagen no es válida." },
           { status: 400 },
         );
       }
 
-      data.image = body.image.trim();
+      data.image = body.image;
+    }
+
+    if (
+        typeof body.imagePublicId !== "string" ||
+        !/^essenza\/products\/[a-zA-Z0-9_-]+$/.test(body.imagePublicId)
+    ) {
+        return NextResponse.json(
+            { error: "El identificador de la imagen no es válido." },
+            { status: 400 }
+        );
     }
 
     if (body.categoryId !== undefined) {
@@ -346,6 +367,18 @@ export async function PATCH(
       },
       data,
     });
+
+    if (
+      data.imagePublicId &&
+      existingProduct.imagePublicId &&
+      data.imagePublicId !== existingProduct.imagePublicId
+    ) {
+      try {
+        await cloudinary.uploader.destroy(existingProduct.imagePublicId);
+      } catch (error) {
+        console.error("No se pudo eliminar la imagen anterior:", error);
+      }
+    }
 
     revalidatePath("/admin");
     revalidatePath("/catalogo");

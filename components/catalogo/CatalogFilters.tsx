@@ -20,21 +20,25 @@ export default function CatalogFilters({
 
     const categories = [
         "Todas",
-        ...new Set(products.map((product) => product.category.name)),
+        ...new Set(
+            products
+                .map(product => product.category?.name)
+                .filter((category): category is string => Boolean(category))
+        )
     ];
 
     const filteredProducts = products.filter(product => {
         const matchesName = normalizeText(product.name).includes(normalizeText(search))
 
-        const matchesCategory = product.category.name === selectedCategory || selectedCategory === "Todas"
+        const matchesCategory = product.category?.name === selectedCategory || selectedCategory === "Todas"
 
         return matchesName && matchesCategory
     })
 
     const sortedProducts = sortOrder === 'asc'
-        ? [...filteredProducts].sort((a, b) => a.price - b.price)
-        : sortOrder === 'desc' 
-            ? [...filteredProducts].sort((a, b) => b.price - a.price)
+        ? [...filteredProducts].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
+        : sortOrder === 'desc'
+            ? [...filteredProducts].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
             : filteredProducts
 
     return (
@@ -53,7 +57,7 @@ export default function CatalogFilters({
                     onChange={(event) => setSelectedCategory(event.target.value)}
                     className="rounded-xl text-sm border border-essenza-text/15 bg-essenza-background px-4 py-3 outline-none focus:border-essenza-primary"
                 >
-                    {categories.map((category) => (
+                    {categories.map(category => (
                         <option key={category} value={category}>
                             {category}
                         </option>
@@ -89,17 +93,28 @@ export default function CatalogFilters({
 
             {sortedProducts.length > 0 ? (
                 <ul className="mt-12 grid items-stretch grid-cols-1 gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-                    {sortedProducts.map(product => (
-                        <li key={product.id}>
-                            <ProductCard
-                                category={product.category.name}
-                                name={product.name}
-                                price={product.price}
-                                slug={product.slug}
-                                image={product.image}
-                            />
-                        </li>
-                    ))}
+                    {sortedProducts.map(product => {
+                        if (
+                            !product.category?.name ||
+                            product.price === null ||
+                            !product.slug ||
+                            !product.image
+                        ) {
+                            return null;
+                        }
+
+                        return (
+                            <li key={product.id}>
+                                <ProductCard
+                                    category={product.category.name}
+                                    name={product.name}
+                                    price={product.price}
+                                    slug={product.slug}
+                                    image={product.image}
+                                />
+                            </li>
+                        );
+                    })}
                 </ul>
             ) : (
                 <p className="text-essenza-primary/90">No se encontraron productos que coincidan con tu búsqueda.</p>
