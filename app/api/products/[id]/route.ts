@@ -54,6 +54,20 @@ export async function DELETE(
       },
     });
 
+    if (existingProduct.imagePublicId) {
+      try {
+        const result = await cloudinary.uploader.destroy(
+          existingProduct.imagePublicId,
+        );
+
+        if (result.result !== "ok" && result.result !== "not found") {
+          console.error("Cloudinary no pudo eliminar la imagen:", result);
+        }
+      } catch (error) {
+        console.error("No se pudo eliminar la imagen del producto:", error);
+      }
+    }
+
     revalidatePath("/catalogo");
     revalidatePath(`/catalogo/${existingProduct.slug}`);
 
@@ -281,19 +295,35 @@ export async function PATCH(
     }
 
     if (
-        (body.image !== undefined && body.imagePublicId === undefined) ||
-        (body.image === undefined && body.imagePublicId !== undefined)
+      (body.image !== undefined && body.imagePublicId === undefined) ||
+      (body.image === undefined && body.imagePublicId !== undefined)
     ) {
-        return NextResponse.json(
-            { error: "La imagen y su identificador deben enviarse juntos." },
-            { status: 400 }
-        );
+      return NextResponse.json(
+        { error: "La imagen y su identificador deben enviarse juntos." },
+        { status: 400 },
+      );
     }
 
     if (body.image !== undefined) {
       if (
         typeof body.image !== "string" ||
-        !body.image.startsWith("https://res.cloudinary.com/")
+        body.image.trim() === "" ||
+        typeof body.imagePublicId !== "string" ||
+        body.imagePublicId.trim() === ""
+      ) {
+        return NextResponse.json(
+          { error: "La imagen y su identificador no son válidos." },
+          { status: 400 },
+        );
+      }
+
+      const image = body.image.trim();
+      const imagePublicId = body.imagePublicId.trim();
+
+      if (
+        !image.startsWith(
+          "https://res.cloudinary.com/vnnoamwe/image/upload/",
+        )
       ) {
         return NextResponse.json(
           { error: "La URL de la imagen no es válida." },
@@ -301,17 +331,15 @@ export async function PATCH(
         );
       }
 
-      data.image = body.image;
-    }
-
-    if (
-        typeof body.imagePublicId !== "string" ||
-        !/^essenza\/products\/[a-zA-Z0-9_-]+$/.test(body.imagePublicId)
-    ) {
+      if (!/^essenza\/products\/[a-zA-Z0-9_-]+$/.test(imagePublicId)) {
         return NextResponse.json(
-            { error: "El identificador de la imagen no es válido." },
-            { status: 400 }
+          { error: "El identificador de la imagen no es válido." },
+          { status: 400 },
         );
+      }
+
+      data.image = image;
+      data.imagePublicId = imagePublicId;
     }
 
     if (body.categoryId !== undefined) {
@@ -374,7 +402,13 @@ export async function PATCH(
       data.imagePublicId !== existingProduct.imagePublicId
     ) {
       try {
-        await cloudinary.uploader.destroy(existingProduct.imagePublicId);
+        const result = await cloudinary.uploader.destroy(
+          existingProduct.imagePublicId,
+        );
+
+        if (result.result !== "ok" && result.result !== "not found") {
+          console.error("Cloudinary no pudo eliminar la imagen anterior:", result);
+        }
       } catch (error) {
         console.error("No se pudo eliminar la imagen anterior:", error);
       }
