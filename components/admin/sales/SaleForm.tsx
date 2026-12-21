@@ -91,7 +91,7 @@ export default function SaleForm({ products }: SaleFormProps) {
   }
 
   const total = selectedProducts.reduce((acc, item) => {
-    return acc + item.product.price * item.quantity
+    return acc + (item.product.price ?? 0) * item.quantity
   }, 0)
 
   const increaseQuantity = (productId: Product['id']) => {

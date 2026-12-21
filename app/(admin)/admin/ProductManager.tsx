@@ -3,7 +3,10 @@
 import Notification from "@/components/common/Notification"
 import { Category } from "@/src/generated/prisma/client"
 import { Product } from "@/src/types/product"
+import { cleanupCloudinary } from "@/src/utils/cleanupCloudinary"
+import { validateImage } from "@/src/utils/validateImage"
 import { PlusIcon, ShoppingCart, X } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
@@ -35,8 +38,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
     const [messageType, setMessageType] = useState<"success" | "error">("success")
     const [isClosing, setIsClosing] = useState(false)
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
-    const [imageUrl, setImageUrl] = useState(selectedProduct?.image ?? "")
-    const [imagePublicId, setImagePublicId] = useState(selectedProduct?.imagePublicId ?? "")
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
     const uploadImage = async (file: File): Promise<UploadedImage> => {
 
@@ -87,233 +89,304 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault()
 
-        const formData = new FormData(e.currentTarget)
+        if (isSubmitting) return
 
-        const name = formData.get('name')
-        const description = formData.get('description')
-        const price = formData.get('price')
-        const stock = formData.get('stock')
-        const costPrice = formData.get('costPrice')
-        const naturaCode = formData.get('naturaCode')
-        const categoryId = formData.get('categoryId')
-        const isActive = formData.get("isActive") === "on"
-        const isFeatured = formData.get("isFeatured") === "on"
+        setIsSubmitting(true)
 
-        if (typeof name !== 'string' || name.trim() === '') {
-            setMessage("Ingresá un nombre válido.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
+        let uploadedImage: UploadedImage | null = null
 
-        if (typeof description !== 'string' || description.trim() === '') {
-            setMessage("Ingresá una descripción válida.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
+        try {
+            const formData = new FormData(e.currentTarget)
 
-        if (description.length > 500) {
-            setMessage("La descripción no puede contener más de 500 caracteres.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
+            const name = formData.get('name')
+            const description = formData.get('description')
+            const price = formData.get('price')
+            const stock = formData.get('stock')
+            const costPrice = formData.get('costPrice')
+            const naturaCode = formData.get('naturaCode')
+            const categoryId = formData.get('categoryId')
+            const isActive = formData.get("isActive") === "on"
+            const isFeatured = formData.get("isFeatured") === "on"
 
-        if (typeof price !== "string" || price.trim() === "") {
-            setMessage("Ingresá un precio válido.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        const priceValue = Number(price)
-
-        if (!Number.isInteger(priceValue) || priceValue < 1) {
-            setMessage("El precio debe ser mayor a 0.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        if (typeof stock !== "string" || stock.trim() === "") {
-            setMessage("Ingresá una cantidad de stock válida.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        const stockValue = Number(stock)
-
-        if (!Number.isSafeInteger(stockValue) || stockValue < 0) {
-            setMessage("El stock debe ser un número entero mayor o igual a 0.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        if (typeof costPrice !== "string" || costPrice.trim() === "") {
-            setMessage("Ingresá un costo válido.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        const costPriceValue = Number(costPrice)
-
-        if (!Number.isSafeInteger(costPriceValue) || costPriceValue < 0) {
-            setMessage("El costo debe ser mayor a 0.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        if (typeof naturaCode !== "string" || naturaCode.trim() === "") {
-            setMessage("Ingresá un código válido.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        if (typeof categoryId !== "string" || categoryId.trim() === "") {
-            setMessage("Ingresá una categoria.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        const categoryIdValue = Number(categoryId)
-
-        if (!Number.isInteger(categoryIdValue) || categoryIdValue < 1 || !categories.some(category => category.id === categoryIdValue)) {
-            setMessage("Ingresá una categoria válida.")
-            setMessageType("error")
-            setShowMessage(true)
-            setIsClosing(false)
-            return
-        }
-
-        const nameValue = name.trim()
-        const descriptionValue = description.trim()
-        const naturaCodeValue = naturaCode.trim()
-
-        if (selectedProduct) {
-            const hasChanges =
-                nameValue !== selectedProduct.name ||
-                descriptionValue !== (selectedProduct.description ?? "") ||
-                priceValue !== selectedProduct.price ||
-                stockValue !== selectedProduct.stock ||
-                costPriceValue !== selectedProduct.costPrice ||
-                naturaCodeValue !== (selectedProduct.naturaCode ?? "") ||
-                categoryIdValue !== selectedProduct.categoryId ||
-                isActive !== selectedProduct.isActive ||
-                isFeatured !== selectedProduct.isFeatured ||
-                Boolean(selectedFile)
-
-            if (!hasChanges) {
-                setMessage("No realizaste ningún cambio en el producto.")
+            if (typeof name !== 'string' || name.trim() === '') {
+                setMessage("Ingresá un nombre válido.")
                 setMessageType("error")
                 setShowMessage(true)
                 setIsClosing(false)
                 return
             }
 
-            if (!selectedFile && !selectedProduct?.image) {
-                setMessage("Seleccioná una imagen.")
+            if (typeof description !== 'string' || description.trim() === '') {
+                setMessage("Ingresá una descripción válida.")
                 setMessageType("error")
                 setShowMessage(true)
                 setIsClosing(false)
                 return
             }
 
-            const dataValue: {
-                name?: string;
-                description?: string;
-                price?: number;
-                stock?: number;
-                costPrice?: number;
-                naturaCode?: string;
-                isActive?: boolean;
-                isFeatured?: boolean;
-                image?: string;
-                imagePublicId?: string;
-                categoryId?: number;
-            } = {};
-
-            if (nameValue !== selectedProduct.name.trim()) {
-                dataValue.name = nameValue
+            if (description.length > 500) {
+                setMessage("La descripción no puede contener más de 500 caracteres.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (descriptionValue !== (selectedProduct.description ?? "").trim()) {
-                dataValue.description = descriptionValue;
+            if (typeof price !== "string" || price.trim() === "") {
+                setMessage("Ingresá un precio válido.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (priceValue !== selectedProduct.price) {
-                dataValue.price = priceValue
+            const priceValue = Number(price)
+
+            if (!Number.isSafeInteger(priceValue) || priceValue < 1) {
+                setMessage("El precio debe ser mayor a 0.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (stockValue !== selectedProduct.stock) {
-                dataValue.stock = stockValue
+            if (typeof stock !== "string" || stock.trim() === "") {
+                setMessage("Ingresá una cantidad de stock válida.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (costPriceValue !== selectedProduct.costPrice) {
-                dataValue.costPrice = costPriceValue
+            const stockValue = Number(stock)
+
+            if (!Number.isSafeInteger(stockValue) || stockValue < 0) {
+                setMessage("El stock debe ser un número entero mayor o igual a 0.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (naturaCodeValue !== (selectedProduct.naturaCode ?? "")) {
-                dataValue.naturaCode = naturaCodeValue
+            if (typeof costPrice !== "string" || costPrice.trim() === "") {
+                setMessage("Ingresá un costo válido.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (isActive !== selectedProduct.isActive) {
-                dataValue.isActive = isActive
+            const costPriceValue = Number(costPrice)
+
+            if (!Number.isSafeInteger(costPriceValue) || costPriceValue < 0) {
+                setMessage("El costo debe ser un número entero mayor o igual a 0.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (isFeatured !== selectedProduct.isFeatured) {
-                dataValue.isFeatured = isFeatured
+            if (typeof naturaCode !== "string" || naturaCode.trim() === "") {
+                setMessage("Ingresá un código válido.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (categoryIdValue !== selectedProduct.categoryId) {
-                dataValue.categoryId = categoryIdValue
+            if (typeof categoryId !== "string" || categoryId.trim() === "") {
+                setMessage("Ingresá una categoria.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
             }
 
-            if (selectedFile) {
-                const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
+            const categoryIdValue = Number(categoryId)
 
-                if (!allowedTypes.includes(selectedFile.type)) {
-                    setMessage("El formato de imagen no es válido.")
+            if (!Number.isSafeInteger(categoryIdValue) || categoryIdValue < 1 || !categories.some(category => category.id === categoryIdValue)) {
+                setMessage("Ingresá una categoria válida.")
+                setMessageType("error")
+                setShowMessage(true)
+                setIsClosing(false)
+                return
+            }
+
+            const nameValue = name.trim()
+            const descriptionValue = description.trim()
+            const naturaCodeValue = naturaCode.trim()
+
+            if (selectedProduct) {
+                const hasChanges =
+                    nameValue !== selectedProduct.name ||
+                    descriptionValue !== (selectedProduct.description ?? "") ||
+                    priceValue !== selectedProduct.price ||
+                    stockValue !== selectedProduct.stock ||
+                    costPriceValue !== selectedProduct.costPrice ||
+                    naturaCodeValue !== (selectedProduct.naturaCode ?? "") ||
+                    categoryIdValue !== selectedProduct.categoryId ||
+                    isActive !== selectedProduct.isActive ||
+                    isFeatured !== selectedProduct.isFeatured ||
+                    Boolean(selectedFile)
+
+                if (!hasChanges) {
+                    setMessage("No realizaste ningún cambio en el producto.")
                     setMessageType("error")
                     setShowMessage(true)
                     setIsClosing(false)
                     return
                 }
 
-                if (selectedFile.size > 5 * 1024 * 1024) {
-                    setMessage("La imagen no puede superar los 5 MB.")
+                if (!selectedFile && !selectedProduct?.image) {
+                    setMessage("Seleccioná una imagen.")
                     setMessageType("error")
                     setShowMessage(true)
                     setIsClosing(false)
                     return
                 }
-            }
 
-            if (selectedFile) {
+                const dataValue: {
+                    name?: string;
+                    description?: string;
+                    price?: number;
+                    stock?: number;
+                    costPrice?: number;
+                    naturaCode?: string;
+                    isActive?: boolean;
+                    isFeatured?: boolean;
+                    image?: string;
+                    imagePublicId?: string;
+                    categoryId?: number;
+                } = {};
+
+                if (nameValue !== selectedProduct.name.trim()) {
+                    dataValue.name = nameValue
+                }
+
+                if (descriptionValue !== (selectedProduct.description ?? "").trim()) {
+                    dataValue.description = descriptionValue;
+                }
+
+                if (priceValue !== selectedProduct.price) {
+                    dataValue.price = priceValue
+                }
+
+                if (stockValue !== selectedProduct.stock) {
+                    dataValue.stock = stockValue
+                }
+
+                if (costPriceValue !== selectedProduct.costPrice) {
+                    dataValue.costPrice = costPriceValue
+                }
+
+                if (naturaCodeValue !== (selectedProduct.naturaCode ?? "")) {
+                    dataValue.naturaCode = naturaCodeValue
+                }
+
+                if (isActive !== selectedProduct.isActive) {
+                    dataValue.isActive = isActive
+                }
+
+                if (isFeatured !== selectedProduct.isFeatured) {
+                    dataValue.isFeatured = isFeatured
+                }
+
+                if (categoryIdValue !== selectedProduct.categoryId) {
+                    dataValue.categoryId = categoryIdValue
+                }
+
+                if (selectedFile) {
+                    const imageError = validateImage(selectedFile)
+
+                    if (imageError) {
+                        setMessage(imageError)
+                        setMessageType("error")
+                        setShowMessage(true)
+                        setIsClosing(false)
+                        return
+                    }
+                }
+
+                if (selectedFile) {
+                    try {
+                        uploadedImage = await uploadImage(selectedFile);
+
+                        dataValue.image = uploadedImage.secure_url;
+                        dataValue.imagePublicId = uploadedImage.public_id;
+
+                    } catch (error) {
+                        console.error(error);
+
+                        setMessage("No se pudo subir la imagen.")
+                        setMessageType("error")
+                        setShowMessage(true)
+                        setIsClosing(false)
+                        return
+                    }
+                }
+
+                const response = await fetch(`/api/products/${selectedProduct.id}`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(dataValue),
+                });
+
+                const data = await response.json()
+
+                if (!response.ok) {
+
+                    if (uploadedImage !== null) {
+                        await cleanupCloudinary(uploadedImage.public_id)
+                    }
+
+                    setMessage(data.error)
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+
+                setMessage(data.message)
+                setMessageType("success")
+                setShowMessage(true)
+                setIsClosing(false)
+                setIsFormOpen(false)
+                setSelectedProduct(null)
+                setSelectedFile(null)
+                
+                router.refresh()
+
+            } else {
+
+                if (!selectedFile) {
+                    setMessage("Seleccioná una imagen.")
+                    setMessageType("error")
+                    setShowMessage(true)
+                    setIsClosing(false)
+                    return
+                }
+
+                if (selectedFile) {
+                   const imageError = validateImage(selectedFile)
+
+                    if (imageError) {
+                        setMessage(imageError)
+                        setMessageType("error")
+                        setShowMessage(true)
+                        setIsClosing(false)
+                        return
+                    }
+                }
+                
+                let newImage: UploadedImage
+
                 try {
-                    const uploadedImage = await uploadImage(selectedFile);
-
-                    dataValue.image = uploadedImage.secure_url;
-                    dataValue.imagePublicId = uploadedImage.public_id;
+                    newImage = await uploadImage(selectedFile)
+                    uploadedImage = newImage
                 } catch (error) {
-                    console.error(error);
+                    console.error(error)
 
                     setMessage("No se pudo subir la imagen.")
                     setMessageType("error")
@@ -321,115 +394,63 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                     setIsClosing(false)
                     return
                 }
-            }
 
-            const response = await fetch(`/api/products/${selectedProduct.id}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(dataValue),
-            });
+                const response = await fetch("/api/products", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        name: nameValue,
+                        description: descriptionValue,
+                        price: priceValue,
+                        stock: stockValue,
+                        costPrice: costPriceValue,
+                        naturaCode: naturaCodeValue,
+                        categoryId: categoryIdValue,
+                        isActive,
+                        isFeatured,
+                        image: newImage.secure_url,
+                        imagePublicId: newImage.public_id
+                    }),
+                });
 
-            const data = await response.json()
+                const data = await response.json();
 
-            if (!response.ok) {
-                setMessage(data.error)
-                setMessageType("error")
-                setShowMessage(true)
-                setIsClosing(false)
-                return
-            }
+                if (!response.ok) {
+                    if (uploadedImage !== null) {
+                        await cleanupCloudinary(uploadedImage.public_id)
+                    }
 
-            setMessage(data.message)
-            setMessageType("success")
-            setShowMessage(true)
-            setIsClosing(false)
-            setIsFormOpen(false)
-            setSelectedProduct(null)
-            router.refresh()
-
-        } else {
-
-            if (!selectedFile) {
-                setMessage("Seleccioná una imagen.")
-                setMessageType("error")
-                setShowMessage(true)
-                setIsClosing(false)
-                return
-            }
-
-            if (selectedFile) {
-                const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
-
-                if (!allowedTypes.includes(selectedFile.type)) {
-                    setMessage("El formato de imagen no es válido.")
+                    setMessage(data.error)
                     setMessageType("error")
                     setShowMessage(true)
                     setIsClosing(false)
                     return
                 }
 
-                if (selectedFile.size > 5 * 1024 * 1024) {
-                    setMessage("La imagen no puede superar los 5 MB.")
-                    setMessageType("error")
-                    setShowMessage(true)
-                    setIsClosing(false)
-                    return
-                }
-            }
-
-            let uploadedImage: UploadedImage;
-
-            try {
-                uploadedImage = await uploadImage(selectedFile);
-            } catch (error) {
-                console.error(error);
-
-                setMessage("No se pudo subir la imagen.")
-                setMessageType("error")
+                setMessage(data.message)
+                setMessageType("success")
                 setShowMessage(true)
                 setIsClosing(false)
-                return
+                setIsFormOpen(false)
+                setSelectedFile(null)
+
+                router.refresh()
+            }
+        } catch (error) {
+            console.log(error)
+
+            if (uploadedImage !== null) {
+                await cleanupCloudinary(uploadedImage.public_id)
             }
 
-            const response = await fetch("/api/products", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    name: nameValue,
-                    description: descriptionValue,
-                    price: priceValue,
-                    stock: stockValue,
-                    costPrice: costPriceValue,
-                    naturaCode: naturaCodeValue,
-                    categoryId: categoryIdValue,
-                    isActive,
-                    isFeatured,
-                    image: uploadedImage.secure_url,
-                    imagePublicId: uploadedImage.public_id
-                }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                setMessage(data.error)
-                setMessageType("error")
-                setShowMessage(true)
-                setIsClosing(false)
-                return
-            }
-
-            setMessage(data.message)
-            setMessageType("success")
+            setMessage("Ocurrió un error inesperado.")
+            setMessageType("error")
             setShowMessage(true)
             setIsClosing(false)
-            setIsFormOpen(false)
-
-            router.refresh()
+        } finally {
+            setIsSubmitting(false)
         }
     }
 
@@ -441,8 +462,11 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
     }, [])
 
     const handleCloseForm = () => {
+        if (isSubmitting) return
+
         setIsFormOpen(false)
         setSelectedProduct(null)
+        setSelectedFile(null)
     }
 
     return (
@@ -461,8 +485,9 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                 <button
                     type="button"
                     onClick={() => {
-                        setIsFormOpen(true)
+                        setSelectedFile(null)
                         setSelectedProduct(null)
+                        setIsFormOpen(true)
                     }}
                     className="inline-flex gap-2 items-center justify-center rounded-xl bg-essenza-primary px-5 py-3 font-medium text-white cursor-pointer transition-opacity hover:opacity-90"
                 >
@@ -487,6 +512,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                     }
                 }}>
                     <form
+                        key={selectedProduct?.id ?? "new"}
                         onSubmit={handleSubmit}
                         className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-essenza-primary/10 bg-essenza-background p-6 shadow-xl sm:p-8"
                     >
@@ -508,10 +534,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
 
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setIsFormOpen(false)
-                                    setSelectedProduct(null)
-                                }}
+                                onClick={() => handleCloseForm()}
                                 aria-label="Cerrar formulario"
                                 className="rounded-full p-3 text-xl text-essenza-text/60 transition-colors cursor-pointer hover:bg-essenza-primary/10 hover:text-essenza-primary"
                             >
@@ -605,7 +628,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                                 <div>
                                     <label
-                                        htmlFor="price"
+                                        htmlFor="costPrice"
                                         className="mb-2 block text-sm font-medium text-essenza-text"
                                     >
                                         Costo unitario (ARS)
@@ -626,7 +649,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
 
                                 <div>
                                     <label
-                                        htmlFor="stock"
+                                        htmlFor="naturaCode"
                                         className="mb-2 block text-sm font-medium text-essenza-text"
                                     >
                                         Código de natura
@@ -718,6 +741,17 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                                     Imagen del producto
                                 </label>
 
+                                {selectedProduct?.image && (
+                                    <figure className="relative mb-2 aspect-square w-full overflow-hidden rounded-2xl bg-essenza-primary/10">
+                                        <Image
+                                            alt={selectedProduct.name}
+                                            src={selectedProduct.image}
+                                            fill
+                                            className="object-cover"
+                                        />
+                                    </figure>
+                                )}
+
                                 <input
                                     id="image"
                                     name="image"
@@ -740,10 +774,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
                         <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end *:hover:cursor-pointer">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setIsFormOpen(false)
-                                    setSelectedProduct(null)
-                                }}
+                                onClick={() => handleCloseForm()}
                                 className="rounded-xl border border-essenza-primary/20 px-5 py-3 text-sm font-medium text-essenza-text transition-colors hover:bg-essenza-primary/5"
                             >
                                 Cancelar
@@ -751,9 +782,15 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
 
                             <button
                                 type="submit"
+                                disabled={isSubmitting}
                                 className="rounded-xl bg-essenza-primary px-5 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90"
                             >
-                                {selectedProduct ? "Actualizar producto" : "Agregar producto"}
+                                {isSubmitting
+                                    ? "Guardando..."
+                                    : selectedProduct
+                                        ? "Actualizar producto"
+                                        : "Agregar producto"
+                                }
                             </button>
                         </div>
                     </form>
