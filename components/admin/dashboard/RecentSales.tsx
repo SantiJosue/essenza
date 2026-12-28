@@ -1,8 +1,8 @@
-import { recentSales } from "@/src/types/sale";
+import type { RecentSales } from "@/src/types/sale";
 import { formatCurrency } from "@/src/utils/formatCurrency";
 
 type RecentSalesProps = {
-    recentSales: recentSales[]
+    recentSales: RecentSales[]
 }
 
 export default function RecentSales({recentSales}: RecentSalesProps) {
@@ -16,13 +16,20 @@ export default function RecentSales({recentSales}: RecentSalesProps) {
                         key={sale.id} 
                         className="flex flex-col my-2 pt-2 border-t border-gray-200"
                     >
-                        <h3 className="font-medium">Venta #{sale.id}</h3>
+                        <h3 className="font-medium mb-2">Venta #{sale.id}</h3>
                         <p className="text-sm text-essenza-text/60">{sale.createdAt.toLocaleDateString("es-AR")}</p>
                         <h2 className="font-medium text-xl">{formatCurrency(sale.total)}</h2>
                     </div>
                 ))
             ) : (
-                <p>No hay actividad reciente disponbile...</p>
+                <div className="py-8 text-center">
+                    <p className="font-medium text-essenza-text">
+                        Todavía no hay ventas registradas
+                    </p>
+                    <p className="mt-2 text-sm text-essenza-text/60">
+                        Cuando registres tu primera venta, aparecerá en esta sección.
+                    </p>
+                </div>
             )}  
         </article>
   )

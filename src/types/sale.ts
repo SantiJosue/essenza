@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client"
 
-export type recentSales = Prisma.SaleGetPayload<{
+export type RecentSales = Prisma.SaleGetPayload<{
     include: { 
         items: true 
     }

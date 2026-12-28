@@ -41,58 +41,81 @@ export default function CatalogFilters({
             ? [...filteredProducts].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))
             : filteredProducts
 
+    const hasActiveFilters =
+        search !== "" ||
+        selectedCategory !== "Todas" ||
+        sortOrder !== "default";
+
     return (
         <div>
-            <div className="flex flex-col gap-4 sm:flex-row">
-                <input
-                    type="search"
-                    placeholder="Buscar productos..."
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    className="w-full rounded-xl text-sm border border-essenza-text/15 bg-essenza-background px-4 py-3 outline-none focus:border-essenza-primary sm:flex-1"
-                />
+            <div className="mt-6 space-y-3">
+                <div className="relative">
+                    <input
+                        type="search"
+                        placeholder="Buscar productos por nombre..."
+                        value={search}
+                        onChange={event => setSearch(event.target.value)}
+                        className="min-h-11 w-full rounded-xl border border-essenza-text/15 bg-essenza-background px-4 py-3 text-sm outline-none transition-colors placeholder:text-essenza-text/40 focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                    />
+                </div>
 
-                <select
-                    value={selectedCategory}
-                    onChange={(event) => setSelectedCategory(event.target.value)}
-                    className="rounded-xl text-sm border border-essenza-text/15 bg-essenza-background px-4 py-3 outline-none focus:border-essenza-primary"
-                >
-                    {categories.map(category => (
-                        <option key={category} value={category}>
-                            {category}
-                        </option>
-                    ))}
-                </select>
-                <select
-                    value={sortOrder}
-                    onChange={(event) => setSortOrder(event.target.value)}
-                    className="rounded-xl text-sm border border-essenza-text/15 bg-essenza-background px-4 py-3 outline-none focus:border-essenza-primary"
-                >
-                    <option value="default">Orden original</option>
-                    <option value="asc">Precio: menor a mayor</option>
-                    <option value="desc">Precio: mayor a menor</option>
-                </select>
-                <button
-                    type="button"
-                    aria-label="Limpiar filtros"
-                    title="Limpiar filtros"
-                    onClick={() => {
-                        setSearch('')
-                        setSelectedCategory('Todas')
-                        setSortOrder('default')
-                    }}
-                    className="text-sm font-display font-medium text-essenza-primary cursor-pointer hover:underline"
-                >
-                    <Trash size={20} />
-                </button>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                    <select
+                        value={selectedCategory}
+                        onChange={event => setSelectedCategory(event.target.value)}
+                        className="min-h-11 w-full rounded-xl border border-essenza-text/15 bg-essenza-background px-4 py-3 text-sm outline-none transition-colors focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                    >
+                        {categories.map(category => (
+                            <option key={category} value={category}>
+                                {category}
+                            </option>
+                        ))}
+                    </select>
+
+                    <select
+                        value={sortOrder}
+                        onChange={event => setSortOrder(event.target.value)}
+                        className="min-h-11 w-full rounded-xl border border-essenza-text/15 bg-essenza-background px-4 py-3 text-sm outline-none transition-colors focus:border-essenza-primary focus:ring-2 focus:ring-essenza-primary/10"
+                    >
+                        <option value="default">Orden original</option>
+                        <option value="asc">Precio: menor a mayor</option>
+                        <option value="desc">Precio: mayor a menor</option>
+                    </select>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSearch("");
+                            setSelectedCategory("Todas");
+                            setSortOrder("default");
+                        }}
+                        disabled={!hasActiveFilters}
+                        className="flex min-h-11 items-center justify-center gap-2 rounded-xl cursor-pointer border border-essenza-text/15 px-4 text-sm font-medium text-essenza-primary transition-colors hover:bg-essenza-primary/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                    >
+                        <Trash size={16} />
+                        Limpiar filtros
+                    </button>
+                </div>
             </div>
 
-            <p className="mt-6 text-sm text-essenza-text/60">
-                {sortedProducts.length} productos encontrados
-            </p>
+            <div className="mt-7 flex items-center justify-between border-b border-essenza-text/10 pb-4">
+                <p className="text-sm text-essenza-text/65">
+                    <span className="font-semibold text-essenza-text">
+                        {sortedProducts.length}
+                    </span>
+                    {" "}
+                    {sortedProducts.length === 1 ? "producto encontrado" : "productos encontrados"}
+                </p>
+
+                {hasActiveFilters && (
+                    <span className="text-xs font-medium text-essenza-primary">
+                        Filtros aplicados
+                    </span>
+                )}
+            </div>
 
             {sortedProducts.length > 0 ? (
-                <ul className="mt-12 grid items-stretch grid-cols-1 gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-8 grid grid-cols-1 items-stretch gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:gap-x-8">
                     {sortedProducts.map(product => {
                         if (
                             !product.category?.name ||
@@ -117,7 +140,34 @@ export default function CatalogFilters({
                     })}
                 </ul>
             ) : (
-                <p className="text-essenza-primary/90">No se encontraron productos que coincidan con tu búsqueda.</p>
+                <div className="mt-8 rounded-2xl border border-essenza-text/10 bg-essenza-surface px-6 py-12 text-center">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-essenza-primary/10 text-essenza-primary">
+                        <Trash size={20} />
+                    </div>
+
+                    <h3 className="mt-4 text-base font-semibold text-essenza-text">
+                        No encontramos productos
+                    </h3>
+
+                    <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-essenza-text/60">
+                        No hay productos que coincidan con tu búsqueda o los filtros seleccionados.
+                        Probá modificarlos para encontrar lo que estás buscando.
+                    </p>
+
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearch("");
+                                setSelectedCategory("Todas");
+                                setSortOrder("default");
+                            }}
+                            className="mt-5 min-h-10 rounded-xl bg-essenza-primary px-5 text-sm font-medium text-white transition-colors hover:bg-essenza-primary/90"
+                        >
+                            Limpiar filtros
+                        </button>
+                    )}
+                </div>
             )}
         </div>
     );

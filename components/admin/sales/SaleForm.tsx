@@ -143,42 +143,62 @@ export default function SaleForm({ products }: SaleFormProps) {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {products.length > 0 ? (
             products.map(product => (
+
               <article
                 key={product.id}
-                className="flex flex-col gap-2 justify-between relative rounded-2xl bg-white p-4 shadow"
+                className="
+                      flex flex-col justify-between gap-3
+                      rounded-2xl border border-gray-200
+                      bg-white p-4
+                      transition-all duration-200
+                      hover:border-essenza-primary/40
+                  "
               >
-                <figure className="relative aspect-square w-full overflow-hidden rounded-2xl bg-essenza-primary/10">
+                <figure className="relative aspect-square w-full overflow-hidden rounded-xl bg-essenza-primary/10">
                   <Image
                     alt={product.name}
                     src={product.image ?? ""}
                     fill
-                    className="object-cover"
+                    className="object-cover transition-transform duration-300 hover:scale-105"
                     sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, 33vw"
                   />
                 </figure>
 
                 <div>
-                  <h3 className="font-medium text-lg">{product.name}</h3>
-                  <p className="text-sm text-essenza-text/90">
+                  <h3 className="line-clamp-2 font-medium text-lg">
+                    {product.name}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-essenza-text/60">
                     {product.category?.name}
                   </p>
                 </div>
 
-                <p className="w-fit inline-flex items-center gap-2 text-sm font-medium bg-essenza-primary/20 shadow rounded-2xl px-3 py-1">
-                  <Package size={16} />
-                  Stock: {product.stock}
-                </p>
+                <div className="flex items-center gap-2 w-fit rounded-lg bg-essenza-primary/10 px-3 py-1.5">
+                  <Package size={16} className="text-essenza-primary" />
+                  <p className="text-sm font-medium text-essenza-text">
+                    Stock: {product.stock}
+                  </p>
+                </div>
 
-                <p className="font-medium text-lg">{formatCurrency(product.price ?? 0)}</p>
+                <p className="text-xl font-semibold text-essenza-text">
+                  {formatCurrency(product.price ?? 0)}
+                </p>
 
                 <button
                   type="button"
-                  aria-label="agregar al resumen"
-                  title="agregar al resumen"
+                  aria-label={`Agregar ${product.name} al resumen`}
                   onClick={() => addProduct(product)}
                   disabled={isSubmitting}
-                  className="w-full inline-flex justify-center items-center gap-2 bg-essenza-primary/90 disabled:cursor-not-allowed disabled:opacity-30
-                 text-white rounded-xl px-6 py-2 transition-all hover:opacity-90 cursor-pointer active:scale-90"
+                  className="
+                          inline-flex w-full items-center justify-center gap-2
+                          rounded-xl bg-essenza-primary px-6 py-2.5
+                          font-medium text-white
+                          transition-all hover:opacity-90
+                          active:scale-[0.98]
+                          disabled:cursor-not-allowed disabled:opacity-30
+                          cursor-pointer
+                      "
                 >
                   Agregar
                   <PlusIcon size={16} />
@@ -198,92 +218,166 @@ export default function SaleForm({ products }: SaleFormProps) {
           )}
         </div>
 
-        <aside className="h-fit rounded-2xl bg-white p-5 shadow">
-          <div className="flex items-center justify-between font-medium">
-            <h2 className="text-xl">Resumen de venta</h2>
-            <div>
-              <ClipboardList className="text-essenza-primary" />
-            </div>
+
+        <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-5">
+
+          {/* Encabezado */}
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">
+              Resumen de venta
+            </h2>
+
+            <ClipboardList
+              size={22}
+              className="text-essenza-primary"
+              aria-hidden="true"
+            />
           </div>
-          <div>
-            {selectedProducts.length > 0 ? (
-              <div className="mt-4 space-y-4">
-                {selectedProducts.map(product => (
-                  <article
-                    key={product.product.id}
-                    className="flex flex-col gap-2 border border-gray-200 shadow p-4 rounded-2xl"
-                  >
-                    <div className="font-medium text-lg">
-                      <div className="w-full inline-flex justify-between">
-                        <p>{product.product.name}</p>
-                        <button
-                          type="button"
-                          aria-label="remover producto"
-                          title="remover producto"
-                          onClick={() => removeSelectedProduct(product.product.id)}
-                          disabled={isSubmitting}
-                          className="cursor-pointer transition-transform hover:scale-110 active:scale-90 disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <Trash size={20} className="text-essenza-primary hover:text-red-500" />
-                        </button>
-                      </div>
-                      <p className="text-sm text-essenza-text/90">{product.product.category?.name}</p>
-                    </div>
-                    <div className="mt-2 font-medium flex flex-wrap justify-between">
-                      <p className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="aumentar cantidad"
-                          title="aumentar cantidad"
-                          onClick={() => increaseQuantity(product.product.id)}
-                          disabled={product.product.stock <= product.quantity || isSubmitting}
-                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <PlusCircle size={24} className="transition-transform hover:scale-105 active:scale-90 text-essenza-primary" />
-                        </button>
-                        {product.quantity}
-                        <button
-                          type="button"
-                          aria-label="disminuir cantidad"
-                          title="disminuir cantidad"
-                          onClick={() => decreaseQuantity(product.product.id)}
-                          disabled={product.quantity <= 1 || isSubmitting}
-                          className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <MinusCircle size={24} className="transition-transform hover:scale-105 active:scale-90 text-red-400" />
-                        </button>
-                      </p>
-                      <p className="text-sm font-medium">Precio unitario: {formatCurrency(product.product.price ?? 0)}</p>
-                    </div>
-                    <div className="mt-2 pt-4 flex flex-wrap justify-between items-center border-t border-gray-200 font-medium">
-                      <p>Subtotal:</p>
-                      <p>{formatCurrency((product.product.price ?? 0) * product.quantity)}</p>
-                    </div>
-                  </article>
-                ))}
-                <div className="mt-6 border-t border-gray-200">
-                  <div className="mt-4 flex items-center justify-between text-2xl font-medium">
-                    <p>Total:</p>
-                    <p>{formatCurrency(total)}</p>
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  aria-label="confirmar ventas"
-                  title="confirmar ventas"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="flex justify-center items-center gap-2 w-full bg-essenza-primary/90 disabled:opacity-50 disabled:cursor-not-allowed
-                 text-white rounded-xl px-6 py-3 transition-all hover:opacity-90 cursor-pointer active:scale-90"
+
+          {selectedProducts.length > 0 ? (
+            <div className="mt-5 space-y-4">
+
+              {/* Productos seleccionados */}
+              {selectedProducts.map(product => (
+                <article
+                  key={product.product.id}
+                  className="rounded-xl border border-gray-200 p-4"
                 >
-                  {isSubmitting ? "Registrando venta..." : "Confirmar venta"}
-                  <CircleCheck />
-                </button>
+                  {/* Nombre y eliminar */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="font-medium">
+                        {product.product.name}
+                      </h3>
+
+                      <p className="mt-1 text-sm text-essenza-text/60">
+                        {product.product.category?.name}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label={`Eliminar ${product.product.name} del resumen`}
+                      title="Eliminar producto"
+                      onClick={() => removeSelectedProduct(product.product.id)}
+                      disabled={isSubmitting}
+                      className="
+                                shrink-0 cursor-pointer
+                                text-essenza-text/50
+                                transition-colors hover:text-red-500
+                                disabled:cursor-not-allowed disabled:opacity-30
+                            "
+                    >
+                      <Trash size={19} />
+                    </button>
+                  </div>
+
+                  {/* Cantidad y precio unitario */}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-label="Disminuir cantidad"
+                        onClick={() => decreaseQuantity(product.product.id)}
+                        disabled={product.quantity <= 1 || isSubmitting}
+                        className="
+                                    cursor-pointer text-essenza-primary
+                                    transition-transform hover:scale-110
+                                    active:scale-90
+                                    disabled:cursor-not-allowed disabled:opacity-30
+                                "
+                      >
+                        <MinusCircle size={23} />
+                      </button>
+
+                      <span className="min-w-5 text-center font-semibold tabular-nums">
+                        {product.quantity}
+                      </span>
+
+                      <button
+                        type="button"
+                        aria-label="Aumentar cantidad"
+                        onClick={() => increaseQuantity(product.product.id)}
+                        disabled={product.product.stock <= product.quantity || isSubmitting}
+                        className="
+                                    cursor-pointer text-essenza-primary
+                                    transition-transform hover:scale-110
+                                    active:scale-90
+                                    disabled:cursor-not-allowed disabled:opacity-30
+                                "
+                      >
+                        <PlusCircle size={23} />
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-essenza-text/60">
+                      Unitario: {formatCurrency(product.product.price ?? 0)}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-3">
+                    <p className="text-sm font-medium text-essenza-text/60">
+                      Subtotal
+                    </p>
+
+                    <p className="font-semibold">
+                      {formatCurrency((product.product.price ?? 0) * product.quantity)}
+                    </p>
+                  </div>
+                </article>
+              ))}
+
+              <div className="border-t border-gray-200 pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-lg font-semibold">
+                    Total
+                  </p>
+
+                  <p className="text-2xl font-semibold text-essenza-text">
+                    {formatCurrency(total)}
+                  </p>
+                </div>
               </div>
-            ) : (
-              <p className="mt-2 text-sm text-essenza-text/80">Todavía no has agregado productos...</p>
-            )}
-          </div>
+
+              <button
+                type="submit"
+                aria-label="Confirmar venta"
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="
+                    flex w-full items-center justify-center gap-2
+                    rounded-xl bg-essenza-primary px-6 py-3
+                    font-medium text-white
+                    transition-all hover:opacity-90
+                    active:scale-[0.98]
+                    disabled:cursor-not-allowed disabled:opacity-50
+                    cursor-pointer
+                "
+              >
+                {isSubmitting ? "Registrando venta..." : "Confirmar venta"}
+                <CircleCheck size={19} />
+              </button>
+
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <ClipboardList
+                size={32}
+                className="text-essenza-text/30"
+                aria-hidden="true"
+              />
+
+              <p className="mt-3 font-medium text-essenza-text">
+                Tu venta está vacía
+              </p>
+
+              <p className="mt-1 max-w-xs text-sm text-essenza-text/60">
+                Agregá productos desde el catálogo para comenzar a preparar la venta.
+              </p>
+            </div>
+          )}
+
         </aside>
 
       </div>

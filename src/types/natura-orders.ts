@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client"
 
-export type recentOrders = Prisma.NaturaOrderGetPayload<{
+export type RecentOrders = Prisma.NaturaOrderGetPayload<{
     include: {
         items: true,
         payments: true

@@ -3,45 +3,35 @@
 import { useState } from "react"
 import ProductCard from "../common/ProductCard"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import { Product } from "@/src/types/product"
+import { PublicProduct } from "@/src/types/product"
 
 type ProductSliderProps = {
-    products: Product[]
+    products: PublicProduct[]
 }
 
 export default function ProductSlider({products} : ProductSliderProps) {
     const [currentIndex, setCurrentIndex] = useState(0)
-    const [isAnimating, setIsAnimating] = useState(false)
 
     const handlePrev = () => {
-        setIsAnimating(true)
         setCurrentIndex((prev) => 
             products.length > 0 
                 ? (prev - 1 + products.length) % products.length 
                 : prev 
         )
-        setTimeout(() => (
-            setIsAnimating(false)
-        ), 300)
     }
 
     const handleNext = () => {
-        setIsAnimating(true)
         setCurrentIndex((prev) => 
             products.length > 0 
                 ? (prev + 1) % products.length 
                 : prev
         )
-        setTimeout(() => (
-            setIsAnimating(false)
-        ), 300)
     }
 
-    const visibleProducts = [
-        products[currentIndex],
-        products[(currentIndex + 1) % products.length],
-        products[(currentIndex + 2) % products.length],
-    ];
+    const visibleProducts = Array.from(
+        { length: Math.min(3, products.length) },
+        (_, index) => products[(currentIndex + index) % products.length]
+    )
 
     return (
         <>
@@ -54,18 +44,17 @@ export default function ProductSlider({products} : ProductSliderProps) {
                 >
                     <ArrowLeft size={18} />
                 </button>
-                <div className={`grid grid-cols-1 md:grid-cols-3 md:gap-5 w-full transition-opacity duration-300
-                    ${isAnimating ? "opacity-0" : "opacity-100"}
-                `}>
-                    {visibleProducts.map(product => (
-                        <ProductCard
-                            key={product.id}
-                            category={product.category.name}
-                            name={product.name}
-                            price={product.price}
-                            slug={product.slug}
-                            image={product.image}
-                        />
+                <div className="grid grid-cols-1 md:grid-cols-3 md:gap-5 w-full transition-opacity duration-300">
+                    {products.length > 0 &&
+                        visibleProducts.map(product => (
+                            <ProductCard
+                                key={product.id}
+                                category={product.category.name}
+                                name={product.name}
+                                price={product.price}
+                                slug={product.slug}
+                                image={product.image}
+                            />
                     ))}
                 </div>
                 <button
@@ -87,15 +76,17 @@ export default function ProductSlider({products} : ProductSliderProps) {
                 >
                     <ArrowLeft size={18} />
                 </button>
-                <div className={`w-full ${isAnimating ? "opacity-0" : "opacity-100"}`}>
-                    <ProductCard
-                        key={products[currentIndex].id}
-                        category={products[currentIndex].category.name}
-                        name={products[currentIndex].name}
-                        price={products[currentIndex].price}
-                        slug={products[currentIndex].slug}
-                        image={products[currentIndex].image}
-                    />
+                <div className="w-full">
+                    {products.length > 0 && (
+                        <ProductCard
+                            key={products[currentIndex].id}
+                            category={products[currentIndex].category.name}
+                            name={products[currentIndex].name}
+                            price={products[currentIndex].price}
+                            slug={products[currentIndex].slug}
+                            image={products[currentIndex].image}
+                        />
+                    )}
                 </div>
                 <button
                     type="button"

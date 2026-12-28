@@ -77,6 +77,8 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
   }, [])
 
   const handleCloseModal = () => {
+    if (isDeleting) return
+
     setProductToDelete(null)
   }
 
@@ -130,62 +132,100 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
         categories={categories}
       />
 
-      <div className="mt-5
-       flex flex-col gap-4 sm:flex-row">
-        <input
-          type="search"
-          placeholder="Buscar productos..."
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setCurrentPage(1)
-          }}
-          className="w-full rounded-xl text-sm border border-essenza-text/15 bg-essenza-surface px-4 py-3 outline-none focus:border-essenza-primary sm:flex-1"
-        />
 
-        <select
-          value={selectedCategory}
-          onChange={(event) => {
-            setSelectedCategory(event.target.value)
-            setCurrentPage(1)
-          }}
-          className="rounded-xl text-sm border border-essenza-text/15 bg-essenza-surface px-4 py-3 outline-none focus:border-essenza-primary"
-        >
-          <option value="all">Todas las categorías</option>
+      <div className="mt-6 space-y-3">
+        <div className="relative">
+          <input
+            type="search"
+            placeholder="Buscar productos por nombre..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setCurrentPage(1)
+            }}
+            className="
+                w-full rounded-xl border border-essenza-text/15
+                bg-essenza-surface py-3 pl-4 pr-4 text-sm
+                outline-none transition-colors
+                placeholder:text-essenza-text/40
+                focus:border-essenza-primary
+                focus:ring-2 focus:ring-essenza-primary/10
+            "
+          />
+        </div>
 
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={sortOrder}
-          onChange={(event) => {
-            setSortOrder(event.target.value)
-            setCurrentPage(1)
-          }}
-          className="rounded-xl text-sm border border-essenza-text/15 bg-essenza-surface px-4 py-3 outline-none focus:border-essenza-primary"
-        >
-          <option value="default">Orden original</option>
-          <option value="asc">Precio: menor a mayor</option>
-          <option value="desc">Precio: mayor a menor</option>
-        </select>
-        <button
-          type="button"
-          aria-label="Limpiar filtros"
-          title="Limpiar filtros"
-          onClick={() => {
-            setSearch('')
-            setSelectedCategory('all')
-            setSortOrder('default')
-            setCurrentPage(1)
-          }}
-          className="text-sm font-display font-medium text-essenza-primary cursor-pointer hover:underline"
-        >
-          <Trash size={20} />
-        </button>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <select
+            value={selectedCategory}
+            onChange={(event) => {
+              setSelectedCategory(event.target.value)
+              setCurrentPage(1)
+            }}
+            className="
+                min-h-11 w-full rounded-xl border
+                border-essenza-text/15 bg-essenza-surface
+                px-4 text-sm outline-none transition-colors
+                focus:border-essenza-primary
+                focus:ring-2 focus:ring-essenza-primary/10
+            "
+          >
+            <option value="all">Todas las categorías</option>
+
+            {categories.map(category => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortOrder}
+            onChange={(event) => {
+              setSortOrder(event.target.value)
+              setCurrentPage(1)
+            }}
+            className="
+                min-h-11 w-full rounded-xl border
+                border-essenza-text/15 bg-essenza-surface
+                px-4 text-sm outline-none transition-colors
+                focus:border-essenza-primary
+                focus:ring-2 focus:ring-essenza-primary/10
+            "
+          >
+            <option value="default">Orden original</option>
+            <option value="asc">Precio: menor a mayor</option>
+            <option value="desc">Precio: mayor a menor</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("")
+              setSelectedCategory("all")
+              setSortOrder("default")
+              setCurrentPage(1)
+            }}
+            disabled={
+              search === "" &&
+              selectedCategory === "all" &&
+              sortOrder === "default"
+            }
+            className="
+                inline-flex min-h-11 items-center justify-center gap-2
+                rounded-xl border border-essenza-text/15
+                px-4 text-sm font-medium text-essenza-primary
+                transition-colors hover:bg-essenza-primary/10
+                disabled:cursor-not-allowed disabled:opacity-40
+                cursor-pointer
+            "
+          >
+            <Trash size={16} />
+            Limpiar filtros
+          </button>
+        </div>
       </div>
+
+
       <p className="mt-4 text-sm">
         Mostrando:
         <span className="font-medium"> {sortedProducts.length} de {products.length} productos</span>
@@ -193,195 +233,266 @@ export default function ProductAdmin({ products, categories }: ProductAdminProps
 
       <ul className="mt-4 space-y-4">
         {showPage.length > 0 ? (
+
           showPage.map((product) => (
             <li
               key={product.id}
-              className="rounded-xl border border-essenza-text/10 bg-essenza-surface p-4 sm:p-5"
+              className="
+                  rounded-2xl border border-essenza-text/10
+                  bg-essenza-surface p-5 transition-colors
+                  hover:border-essenza-primary/30
+              "
             >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h2 className="font-semibold text-lg text-essenza-text">
+                  {product.name}
+                </h2>
 
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                {/* Información del producto */}
-                <div className="min-w-0 flex-1 sm:pr-8 lg:pr-12">
-                  <div className="flex flex-wrap items-center justify-between md:flex-col md:items-baseline gap-1">
-                    <h2 className="font-medium text-essenza-text">
-                      {product.name}
-                    </h2>
+                <p className="shrink-0 text-xl font-semibold text-essenza-primary">
+                  {formatCurrency(product.price ?? 0)}
+                </p>
+              </div>
 
-                    <p className="shrink-0 font-semibold text-essenza-text">
-                      {formatCurrency(product.price ?? 0)}
-                    </p>
-                  </div>
+              <p className="mt-2 text-sm leading-relaxed text-essenza-text/70">
+                {product.description}
+              </p>
 
-                  <p className="mt-2 text-sm text-essenza-text/70">
-                    {product.description}
-                  </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span
+                  className={`
+                    rounded-full px-3 py-1 text-xs font-medium
+                    ${product.isComplete
+                      ? "bg-emerald-500/10 text-emerald-700"
+                      : "bg-red-500/10 text-red-600"
+                    }
+                `}
+                >
+                  {product.isComplete ? "Completo" : "Incompleto"}
+                </span>
 
-                  <div className="mt-2 flex items-center gap-2">
-                    <p className="text-sm text-essenza-text/70">
-                      Completado:
-                    </p>
-                    <p
-                      className={`rounded-full px-3 py-1 text-xs font-medium
-                        ${product.isComplete
-                          ? "bg-emerald-500/10 text-emerald-700"
-                          : "bg-red-500/10 text-red-600"
-                        }`}
-                    >
-                      {product.isComplete ? "Completado" : "Incompleto"}
-                    </p>
-                  </div>
+                <span className="rounded-full bg-essenza-primary/10 px-3 py-1 text-xs font-medium text-essenza-primary">
+                  {product.category?.name ?? "Sin categoría"}
+                </span>
+              </div>
 
-                  <p className="mt-1 text-sm text-essenza-text/60">
-                    Categoría: {product.category?.name}
-                  </p>
-                </div>
 
-                {/* Precio, stock y acciones */}
-                <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
-                  <div className="flex items-center gap-2 sm:gap-4">
-                    <Package size={18} className="text-essenza-text/60" />
+              <div className="
+                    mt-4 border-t border-essenza-text/10 pt-4
+                    lg:mt-5 lg:flex lg:items-center lg:justify-between
+                ">
+                <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-start lg:gap-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-essenza-primary/10">
+                      <Package
+                        size={19}
+                        className="text-essenza-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
 
                     <div>
                       <p className="text-xs text-essenza-text/60">
                         Stock disponible
                       </p>
 
-                      <p className="text-sm font-semibold text-essenza-text">
+                      <p className="font-semibold text-sm text-essenza-text">
                         {product.stock} unidades
                       </p>
                     </div>
-
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${product.stock > 0
-                        ? "bg-emerald-500/10 text-emerald-700"
-                        : "bg-red-500/10 text-red-600"
-                        }`}
-                    >
-                      {product.stock > 0 ? "Disponible" : "Agotado"}
-                    </span>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 *:cursor-pointer">
-                    <button
-                      type="button"
-                      aria-label="Editar producto"
-                      title="Editar producto"
-                      onClick={() => productSelected(product)}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-essenza-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
-                    >
-                      Editar
-                      <Edit2Icon size={16} />
-                    </button>
+                  <span
+                    className={`
+                        rounded-full px-3 py-1 text-xs font-medium
+                        ${product.stock > 0
+                                ? "bg-emerald-500/10 text-emerald-700"
+                                : "bg-red-500/10 text-red-600"
+                              }
+                    `}
+                  >
+                    {product.stock > 0 ? "Disponible" : "Agotado"}
+                  </span>
+                </div>
 
-                    <button
-                      type="button"
-                      aria-label="Eliminar Producto"
-                      title="Eliminar Producto"
-                      onClick={() => setProductToDelete(product)}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-80"
-                    >
-                      Eliminar
-                      <Trash size={16} />
-                    </button>
-                  </div>
+                <div className="
+                    mt-4 flex gap-2
+                    lg:mt-0 lg:justify-end
+                ">
+                  <button
+                    type="button"
+                    aria-label={`Editar ${product.name}`}
+                    onClick={() => productSelected(product)}
+                    className="
+                        inline-flex min-h-10 flex-1 items-center justify-center gap-2
+                        rounded-xl bg-essenza-primary px-4
+                        text-sm font-medium text-white
+                        transition-colors hover:opacity-90
+                        lg:flex-none
+                        cursor-pointer
+                    "
+                  >
+                    <Edit2Icon size={16} aria-hidden="true" />
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Eliminar ${product.name}`}
+                    onClick={() => setProductToDelete(product)}
+                    className="
+                        inline-flex min-h-10 flex-1 items-center justify-center gap-2
+                        rounded-xl bg-red-600 px-4
+                        text-sm font-medium text-white
+                        transition-colors hover:bg-red-700
+                        lg:flex-none
+                        cursor-pointer
+                    "
+                  >
+                    <Trash size={16} aria-hidden="true" />
+                    Eliminar
+                  </button>
                 </div>
               </div>
+
             </li>
           ))
+
         ) : (
           <li className="text-sm font-medium text-essenza-text/50">No se encontraron productos</li>
         )}
       </ul>
 
+
       {totalPages > 0 && (
-        <section>
-          <div className="mt-8 w-full flex gap-2 items-center justify-center">
-            <button
-              type="button"
-              aria-label="Atras"
-              title="Atras"
-              onClick={handlePrevPage}
-              disabled={validPage === 1}
-              className="bg-essenza-primary/80 rounded-full p-2 cursor-pointer transition-all hover:opacity-90 active:scale-90"
-            >
-              <ArrowLeft size={20} color="white" />
-            </button>
-            <p className="font-medium">Página: <span className="font-bold">{validPage}</span></p>
-            <button
-              type="button"
-              aria-label="Siguiente"
-              title="Siguiente"
-              onClick={handleNextPage}
-              disabled={validPage >= totalPages}
-              className="bg-essenza-primary/80 rounded-full p-2 cursor-pointer transition-all hover:opacity-90 active:scale-90"
-            >
-              <ArrowRight size={20} color="white" />
-            </button>
-          </div>
-          <div className="mt-2 w-full text-center">
-            <p>
-              Mostrando
-              <span className="font-bold"> {validPage}</span> de <span className="font-bold">{totalPages}</span> páginas
+        <section className="mt-8 border-t border-essenza-text/10 pt-6">
+          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:justify-between">
+
+            <p className="text-sm text-essenza-text/60">
+              Página{" "}
+              <span className="font-semibold text-essenza-text">
+                {validPage}
+              </span>
+              {" "}de{" "}
+              <span className="font-semibold text-essenza-text">
+                {totalPages}
+              </span>
             </p>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Página anterior"
+                onClick={handlePrevPage}
+                disabled={validPage === 1}
+                className="
+                        flex size-11 items-center justify-center
+                        rounded-xl border border-essenza-text/15
+                        text-essenza-primary
+                        transition-colors hover:bg-essenza-primary/10
+                        active:scale-95
+                        disabled:cursor-not-allowed
+                        disabled:opacity-30
+                        cursor-pointer
+                    "
+              >
+                <ArrowLeft size={19} />
+              </button>
+
+              <span className="min-w-11 text-center text-sm font-semibold text-essenza-text">
+                {validPage}
+              </span>
+
+              <button
+                type="button"
+                aria-label="Página siguiente"
+                onClick={handleNextPage}
+                disabled={validPage >= totalPages}
+                className="
+                        flex size-11 items-center justify-center
+                        rounded-xl border border-essenza-text/15
+                        text-essenza-primary
+                        transition-colors hover:bg-essenza-primary/10
+                        active:scale-95
+                        disabled:cursor-not-allowed
+                        disabled:opacity-30
+                        cursor-pointer
+                    "
+              >
+                <ArrowRight size={19} />
+              </button>
+            </div>
           </div>
+
+          <p className="mt-3 text-center text-xs text-essenza-text/50">
+            Mostrando {showPage.length} de {sortedProducts.length} productos
+          </p>
         </section>
       )}
 
+
       {productToDelete && (
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-dialog-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-6 backdrop-blur-sm"
+          onClick={event => {
+            if (event.target === event.currentTarget && !isDeleting) {
               handleCloseModal()
             }
           }}
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-3xl border border-essenza-text/10 bg-essenza-background p-6 shadow-2xl sm:p-8">
-            <div className="mb-5 flex size-12 items-center justify-center rounded-full bg-red-500/10 text-red-600">
-              <Trash size={24} />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex size-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <Trash size={22} />
             </div>
 
             <h2
-              id="delete-dialog-title"
-              className="text-2xl font-semibold tracking-tight text-essenza-text"
+              id="delete-modal-title"
+              className="mt-5 text-lg font-semibold text-essenza-text"
             >
-              Eliminar producto
+              ¿Eliminar producto?
             </h2>
 
-            <p className="mt-2 wrap-break-word text-lg font-medium text-essenza-text">
-              {productToDelete.name}
-            </p>
-
-            <p className="mt-4 text-sm leading-6 text-essenza-text/70">
-              ¿Estás seguro de que querés eliminar este producto?
-            </p>
-
-            <p className="mt-1 text-sm text-essenza-text/60">
+            <p className="mt-2 text-sm leading-relaxed text-essenza-text/65">
+              Estás por eliminar
+              {" "}
+              <span className="font-semibold text-essenza-text">
+                {productToDelete.name}
+              </span>.
               Esta acción no se puede deshacer.
             </p>
 
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end *:cursor-pointer">
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
-                onClick={() => setProductToDelete(null)}
+                type="button"
+                onClick={handleCloseModal}
                 disabled={isDeleting}
-                className="rounded-xl border border-essenza-text/15 px-5 py-3 text-sm font-medium text-essenza-text transition-colors hover:bg-essenza-text/5 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-xl border border-essenza-text/15 px-5 text-sm font-medium text-essenza-text transition-colors hover:bg-essenza-surface cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancelar
               </button>
 
               <button
+                type="button"
                 onClick={() => handleDelete(productToDelete)}
                 disabled={isDeleting}
-                className="rounded-xl bg-red-600 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 text-sm font-medium text-white transition-colors cursor-pointer hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+                {isDeleting ? (
+                  <>
+                    <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Eliminando...
+                  </>
+                ) : (
+                  "Eliminar producto"
+                )}
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       )}
     </>
   )

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ProductSlider from "./ProductSlider";
-import { Product } from "@/src/types/product";
+import { PublicProduct } from "@/src/types/product";
 
 type FeaturedProductsProps = {
-  products: Product[]
+  products: PublicProduct[]
 }
 
 export default function FeaturedProducts({products}: FeaturedProductsProps) {

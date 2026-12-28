@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <div className="relative flex aspect-3/4 max-h-162.5 items-center justify-center overflow-hidden rounded-3xl bg-essenza-primary/10">
             <Image
               alt={product.name}
-              src={product.image}
+              src={product.image ?? ""}
               fill
               className="object-contain"
             />
@@ -52,7 +52,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <div className="flex flex-col justify-center">
 
             <p className="text-sm font-medium uppercase tracking-[0.3em] text-essenza-primary">
-              {product.category.name}
+              {product.category?.name}
             </p>
 
             <h1 className="mt-4 font-display text-4xl md:text-5xl">
@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </h1>
 
             <p className="mt-6 text-2xl font-medium">
-              {formatCurrency(product.price)}
+              {formatCurrency(product.price ?? 0)}
             </p>
 
             <p className="mt-6 max-w-lg leading-relaxed text-essenza-text/70">
@@ -71,7 +71,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="cursor-pointer mt-8 inline-flex justify-center items-center gap-2 w-full md:w-fit rounded-full bg-essenza-primary px-7 py-3 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:opacity-90"
+              className="cursor-pointer mt-8 inline-flex justify-center items-center gap-2 w-full md:w-fit rounded-full bg-essenza-primary px-7 py-3 text-sm font-medium text-white transition active:scale-95 hover:opacity-90"
             >
               <MessageCircle size={16} />
               Consultar producto

@@ -4,13 +4,25 @@ import Hero from '@/components/home/Hero'
 import WhyEssenza from '@/components/home/WhyEssenza'
 import ContactCTA from '@/components/home/ContactCTA'
 import { prisma } from '@/src/lib/prisma'
+import { isPublicProduct } from '@/src/types/product'
 
 async function getProducts() {
-  return prisma.product.findMany({
+  const products = await prisma.product.findMany({
+    where: {
+        isActive: true,
+        isComplete: true,
+        isFeatured: true,
+        price: { not: null },
+        slug: { not: null },
+        image: { not: null },
+        categoryId: { not: null }
+    },
     include: {
-      category: true
+        category: true
     }
   })
+
+  return products.filter(isPublicProduct)
 }
 
 async function getCategories() {

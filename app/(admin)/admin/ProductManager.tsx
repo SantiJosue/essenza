@@ -506,11 +506,7 @@ export default function ProductManager({ selectedProduct, setSelectedProduct, ca
             </div>
 
             {(isFormOpen || selectedProduct) && (
-                <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={(e) => {
-                    if (e.target === e.currentTarget) {
-                        handleCloseForm()
-                    }
-                }}>
+                <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                     <form
                         key={selectedProduct?.id ?? "new"}
                         onSubmit={handleSubmit}

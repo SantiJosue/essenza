@@ -24,6 +24,8 @@ export default function PaymentsChart({
 
     const total = totalPaid + outstandingBalance
 
+    const hasOrders = total > 0
+
     const paidPercentage = total > 0
         ? (totalPaid / total) * 100
         : 0
@@ -34,30 +36,51 @@ export default function PaymentsChart({
                 Estado de los pagos
             </h3>
 
-            <div className="relative h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                        <Pie
-                            data={data}
-                            dataKey="value"
-                            nameKey="name"
-                            innerRadius="65%"
-                            outerRadius="85%"
-                            paddingAngle={3}
-                        />
-                    </PieChart>
-                </ResponsiveContainer>
+            {hasOrders ? (
+                <>
+                    <div className="relative h-64 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie
+                                    data={data}
+                                    dataKey="value"
+                                    nameKey="name"
+                                    innerRadius="65%"
+                                    outerRadius="85%"
+                                    paddingAngle={3}
+                                />
+                            </PieChart>
+                        </ResponsiveContainer>
 
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-3xl font-semibold">
-                        {paidPercentage.toFixed(0)}%
-                    </span>
-                    <span className="text-sm text-essenza-text/60">
-                        Abonado
-                    </span>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span className="text-3xl font-semibold">
+                                {paidPercentage.toFixed(0)}%
+                            </span>
+                            <span className="text-sm text-essenza-text/60">
+                                Abonado
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="w-full flex flex-col items-center justify-center">
+                        <p className="text-sm text-essenza-text/60">
+                            Total abonado
+                        </p>
+                        <h2 className="text-3xl font-medium">
+                            {formatCurrency(totalPaid)}
+                        </h2>
+                    </div>
+                </>
+            ) : (
+                <div className="flex h-64 flex-col items-center justify-center text-center">
+                    <p className="font-medium text-essenza-text">
+                        Todavía no hay pedidos registrados
+                    </p>
+                    <p className="mt-2 max-w-xs text-sm text-essenza-text/60">
+                        Cuando registres tu primer pedido Natura, acá vas a poder consultar el estado de los pagos.
+                    </p>
                 </div>
-
-            </div>
+            )}
 
             <div className="w-full flex flex-col items-center justify-center">
                 <p className="text-sm text-essenza-text/60">Total abonado</p>

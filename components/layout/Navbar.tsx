@@ -57,7 +57,7 @@ export default function Navbar() {
         {/* Botón desktop */}
         <Link
           href="/catalogo"
-          className="hidden rounded-full bg-essenza-primary px-5 py-2.5 text-sm text-white transition hover:opacity-90 md:block"
+          className="hidden rounded-full bg-essenza-primary px-5 py-2.5 text-sm text-white transition active:scale-95 hover:opacity-90 md:block"
         >
           Ver catálogo
         </Link>
