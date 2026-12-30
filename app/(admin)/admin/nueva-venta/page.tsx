@@ -27,13 +27,6 @@ async function getProducts() {
 
 export default async function page() {
   const products = await getProducts()
-  console.log(
-    "IMÁGENES:",
-    products.map(product => ({
-        name: product.name,
-        image: product.image
-    }))
-)
 
   return (
     <>
